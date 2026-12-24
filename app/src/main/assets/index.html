@@ -11,8 +11,7 @@ body{margin:0;font-family:sans-serif;background:#0f172a;display:flex;flex-direct
 .me{background:#7c3aed;color:#fff;margin-right:auto}
 .ai{background:#fff;margin-left:auto}
 .msg img{max-width:100%;border-radius:10px}
-.listen{display:block;margin-top:8px;background:#ede9fe;color:#5b21b6;border:0;border-radius:16px;
- padding:6px 14px;font-size:14px;font-weight:bold;width:auto;height:auto}
+.listen{display:block;margin-top:8px;background:#ede9fe;color:#5b21b6;border:0;border-radius:16px;padding:6px 14px;font-size:14px;font-weight:bold}
 #bar{display:flex;padding:9px;background:#1e293b;gap:8px}
 #input{flex:1;min-width:0;padding:12px;border:0;border-radius:24px;font-size:17px;outline:none}
 #sendBtn{background:#db2777;color:#fff;border:0;border-radius:50%;width:50px;height:50px;font-size:21px;flex-shrink:0}
@@ -52,7 +51,6 @@ fetch('dict.txt').then(r=>r.text()).then(txt=>{
     let p=line.split('=');
     if(p.length===2)add(p[0].trim(),p[1].trim());
   });
-  console.log('dictionary loaded');
 }).catch(()=>{});
 const slang={
 "جامد":"يعني حلو اوي وقوي","قشطة":"يعني تمام وموافق","فل":"يعني تمام اوي","زي الفل":"يعني تمام جدا",
@@ -104,95 +102,70 @@ let currentAudio=null;
 function speak(text,btn){
   let clean=text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim();
   if(!clean)return;
-  if(currentAudio){
-    currentAudio.pause();currentAudio=null;
-    btn.textContent="🔊 استماع";return;
+  if(window.AndroidTTS){
+    if(btn.textContent.includes("ايقاف")){
+      AndroidTTS.stop();btn.textContent="🔊 استماع";
+    }else{
+      AndroidTTS.speak(clean);
+      btn.textContent="⏹ ايقاف";
+      setTimeout(()=>btn.textContent="🔊 استماع",3000);
+    }
+    return;
   }
+  if(currentAudio){currentAudio.pause();currentAudio=null;btn.textContent="🔊 استماع";return;}
   if('speechSynthesis' in window&&speechSynthesis.speaking){
-    speechSynthesis.cancel();
-    btn.textContent="🔊 استماع";return;
+    speechSynthesis.cancel();btn.textContent="🔊 استماع";return;
   }
-  let parts=(clean.match(/[^.!؟\n]+[.!؟]?/g)||[clean])
-    .map(p=>p.trim()).filter(p=>p.length>0);
+  let parts=(clean.match(/[^.!؟\n]+[.!؟]?/g)||[clean]).map(p=>p.trim()).filter(p=>p);
   btn.textContent="⏹ ايقاف";
   function deviceVoice(){
-    if(!('speechSynthesis' in window)){
-      btn.textContent="الصوت مش مدعوم هنا، افتحه في كروم";return;
-    }
-    let voices=speechSynthesis.getVoices();
-    let ar=voices.find(v=>v.lang&&v.lang.startsWith('ar'));
+    if(!('speechSynthesis' in window)){btn.textContent="الصوت مش مدعوم هنا، افتحه في كروم";return;}
+    let ar=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('ar'));
     let done=0;
     parts.forEach(p=>{
       let u=new SpeechSynthesisUtterance(p);
-      u.lang='ar-EG';u.rate=0.95;
-      if(ar)u.voice=ar;
+      u.lang='ar-EG';u.rate=0.95;if(ar)u.voice=ar;
       u.onend=()=>{done++;if(done>=parts.length)btn.textContent="🔊 استماع";};
-      u.onerror=()=>{btn.textContent="🔊 استماع";};
       speechSynthesis.speak(u);
     });
   }
   if(!navigator.onLine){deviceVoice();return;}
   let index=0;
   function playNext(){
-    if(index>=parts.length){
-      currentAudio=null;btn.textContent="🔊 استماع";return;
-    }
-    let chunk=parts[index].slice(0,250);
-    index++;
-    currentAudio=new Audio(
-      "https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text="
-      +encodeURIComponent(chunk)
-    );
+    if(index>=parts.length){currentAudio=null;btn.textContent="🔊 استماع";return;}
+    let chunk=parts[index].slice(0,250);index++;
+    currentAudio=new Audio("https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text="+encodeURIComponent(chunk));
     currentAudio.onended=playNext;
-    currentAudio.onerror=()=>{
-      currentAudio=null;
-      if(index===1)deviceVoice();
-      else btn.textContent="🔊 استماع";
-    };
-    currentAudio.play().catch(()=>{
-      currentAudio=null;
-      deviceVoice();
-    });
+    currentAudio.onerror=()=>{currentAudio=null;if(index===1)deviceVoice();else btn.textContent="🔊 استماع";};
+    currentAudio.play().catch(()=>{currentAudio=null;deviceVoice();});
   }
   playNext();
 }
-if('speechSynthesis' in window){
-  speechSynthesis.getVoices();
-  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-}
 function bubble(text,who){
-  let d=document.createElement('div');
-  d.className='msg '+who;
-  let span=document.createElement('span');
-  span.textContent=text;
-  d.appendChild(span);
+  let d=document.createElement('div');d.className='msg '+who;
+  let span=document.createElement('span');span.textContent=text;d.appendChild(span);
   if(who==='ai'){
     let btn=document.createElement('button');
     btn.className='listen';btn.textContent="🔊 استماع";
-    btn.onclick=()=>speak(text,btn);
-    d.appendChild(btn);
+    btn.onclick=()=>speak(text,btn);d.appendChild(btn);
   }
-  chat.appendChild(d);
-  chat.scrollTop=chat.scrollHeight;
-  return d;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
 function say(text){
   if(usedReplies.has(text)){
     let endings=[" 😎"," يا معلم"," وربنا"," على فكرة"," ها؟"," تمام؟"];
     for(let e of endings)if(!usedReplies.has(text+e)){text=text+e;break;}
   }
-  usedReplies.add(text);
-  bubble(text,'ai');
+  usedReplies.add(text);bubble(text,'ai');
 }
 function pick(a){
   let fresh=a.filter(x=>!usedReplies.has(x));
   let list=fresh.length?fresh:a;
   return list[Math.floor(Math.random()*list.length)];
 }
-bubble("اهلا بيك 👋\nاكتب براحتك، هقرا كلامك واطلع منه قصدك\nجرب: قصه زومبي / ترجم انا بحب الكورة / كمل القصه",'ai');
+bubble("اهلا بيك 👋\nجرب: قصه زومبي / قصه علاء الدين / ترجم انا بحب الكورة / كمل القصه",'ai');
 function send(){
-  let t=input.value.trim();
-  if(!t)return;
+  let t=input.value.trim();if(!t)return;
   bubble(t,'me');input.value='';
   setTimeout(()=>reply(t),250);
 }
@@ -228,33 +201,18 @@ function has(text,phrases){
 }
 const stopWords=["انا","انت","هو","هي","احنا","عايز","عاوز","عايزه","اعملي","اعمل","احكيلي","احكي","اكتبلي","اكتب","قولي","قول","هات","هاتلي","لو","سمحت","من","فضلك","في","على","الى","إلى","عن","مع","ده","دي","كده","اوي","جدا","بس","يعني","طيب","طب","يلا","ممكن","تقدر","تعرف","لي","ليا","بتاع","بتاعة"];
 function contentWords(low){
-  return low.replace(/[؟?!.,،]/g,'').split(/\s+/)
-    .filter(w=>w.length>1&&!stopWords.includes(w));
+  return low.replace(/[؟?!.,،]/g,'').split(/\s+/).filter(w=>w.length>1&&!stopWords.includes(w));
 }
 function extractTopic(low){
-  let words=contentWords(low)
-    .filter(w=>!["قصة","قصه","رواية","روايه","حدوتة","حدوته","طويلة","طويله","جديدة","جديده","جديد"].includes(w));
+  let words=contentWords(low).filter(w=>!["قصة","قصه","رواية","روايه","حدوتة","حدوته","طويلة","طويله","جديدة","جديده","جديد"].includes(w));
   return words.length?words.join(" "):"مغامرة غامضة";
 }
 function translateSentence(text){
-  const verbs={
-    "بحب":"love","بيحب":"loves","بتحب":"loves","بنحب":"love",
-    "عايز":"want","عايزه":"want","عاوز":"want","محتاج":"need",
-    "راح":"went","رايح":"going","جاي":"coming","جه":"came",
-    "اكل":"ate","بياكل":"eats","شرب":"drank","بيشرب":"drinks",
-    "لعب":"played","بيلعب":"plays","نام":"slept","بينام":"sleeps",
-    "شاف":"saw","بيشوف":"sees","كتب":"wrote","بيكتب":"writes",
-    "قرا":"read","بيقرا":"reads","اشترى":"bought","بيشتري":"buys",
-    "ساكن":"live","عايش":"live","شغال":"work","بيشتغل":"works",
-    "ذاكر":"studied","بيذاكر":"studies","جري":"ran","بيجري":"runs",
-    "طبخ":"cooked","بيطبخ":"cooks","فتح":"opened","قفل":"closed"
-  };
+  const verbs={"بحب":"love","بيحب":"loves","بتحب":"loves","بنحب":"love","عايز":"want","عايزه":"want","عاوز":"want","محتاج":"need","راح":"went","رايح":"going","جاي":"coming","جه":"came","اكل":"ate","بياكل":"eats","شرب":"drank","بيشرب":"drinks","لعب":"played","بيلعب":"plays","نام":"slept","بينام":"sleeps","شاف":"saw","بيشوف":"sees","كتب":"wrote","بيكتب":"writes","قرا":"read","بيقرا":"reads","اشترى":"bought","بيشتري":"buys","ساكن":"live","عايش":"live","شغال":"work","بيشتغل":"works","ذاكر":"studied","بيذاكر":"studies","جري":"ran","بيجري":"runs","طبخ":"cooked","بيطبخ":"cooks","فتح":"opened","قفل":"closed"};
   const subjects={"انا":"I","انت":"you","هو":"he","هي":"she","احنا":"we","هما":"they"};
   const preps={"في":"in","الى":"to","إلى":"to","على":"on","مع":"with","من":"from","عند":"at"};
   let words=text.replace(/[؟?!.,،]/g,'').trim().split(/\s+/);
-  if(/^[a-z\s]+$/.test(text)){
-    return words.map(w=>enAr[w]||w).join(" ");
-  }
+  if(/^[a-z\s]+$/.test(text))return words.map(w=>enAr[w]||w).join(" ");
   let subject="",verb="",rest=[];
   for(let w of words){
     let c=w.replace(/ة$/,'ه');
@@ -263,24 +221,40 @@ function translateSentence(text){
     if(preps[c]){rest.push(preps[c]);continue;}
     let clean=c.replace(/^ال/,'');
     let found=null;
-    for(let ar in arEn){
-      if(ar.replace(/ة$/,'ه')===clean){found=arEn[ar];break;}
-    }
+    for(let ar in arEn){if(ar.replace(/ة$/,'ه')===clean){found=arEn[ar];break;}}
     rest.push(found||w);
   }
   if(!subject&&verb)subject="I";
   return [subject,verb].concat(rest).filter(x=>x).join(" ");
 }
+const PLOTS=[
+ {keys:["علاء الدين","مصباح","جني"],title:"مصباح الأمنيات",goal:"أن يحمي المصباح من الساحر الذي يطارده",item:"مصباح قديم يلمع كلما اقترب الخطر",places:["سوق مزدحم يفوح منه رائحة البهارات","كهف تحت الأرض مليء بالذهب","قصر السلطان العالي","زقاق ضيق في المدينة القديمة","صحراء لا نهاية لها"],foes:["ساحر متنكر في زي تاجر","حرس القصر","لصوص السوق"]},
+ {keys:["علي بابا","اربعين حرامي","أربعين"],title:"باب المغارة",goal:"أن ينجو من الأربعين حرامي ويحمي أهله",item:"كلمة سر تفتح بابا في الجبل",places:["غابة كثيفة لا يدخلها الضوء","مغارة مليئة بالكنوز","بيت صغير على أطراف المدينة","سوق الزيت والجرار"],foes:["زعيم الحرامية","حرامي متنكر في زي تاجر زيت","عيون تراقب البيت"]},
+ {keys:["سندباد","بحار"],title:"رحلات السندباد",goal:"أن يعود من الرحلة السابعة حيا",item:"خريطة رسمها بحار عجوز قبل موته",places:["جزيرة تتحرك تحت الأقدام","وادي الألماس والأفاعي","سفينة حطمتها العاصفة","مدينة تحت البحر"],foes:["طائر عملاق يحجب الشمس","عملاق يأكل البحارة","عاصفة تبتلع السفن"]},
+ {keys:["سندريلا","حذاء"],title:"حذاء من زجاج",goal:"أن تصل إلى الحفلة قبل منتصف الليل",item:"حذاء زجاجي لا يناسب إلا قدمها",places:["بيت كبير تعيش فيه خادمة","قصر الأمير ليلة الحفلة","حديقة تتحول فيها اليقطينة إلى عربة","سلم القصر الطويل"],foes:["زوجة أب قاسية","أختان تغاران منها","دقات الساعة عند منتصف الليل"]},
+ {keys:["روبن هود","غابة شيروود"],title:"لص الغابة النبيل",goal:"أن يسرق من الأغنياء ويطعم الفقراء",item:"قوس لا يخطئ هدفه أبدا",places:["غابة شيروود الكثيفة","قلعة الأمير الظالم","قرية فقيرة تنتظر الطعام","ساحة مسابقة الرماية"],foes:["شريف المدينة الظالم","جنود الأمير","فخ نصب في المسابقة"]},
+ {keys:["دراكولا","مصاص دماء","مصاص الدماء"],title:"كونت الظلام",goal:"أن يقضي على مصاص الدماء قبل أن ينتشر",item:"وتد خشبي وماء مقدس",places:["قلعة على جبل في ترانسلفانيا","سفينة وصلت الميناء وطاقمها ميت","مقبرة قديمة تحت ضوء القمر","بيت مهجور نوافذه مغلقة دائما"],foes:["كونت لا يظهر في المرآة","ذئاب تعوي حول القلعة","خادم مخلص للكونت"]},
+ {keys:["فرانكنشتاين","وحش مصنوع"],title:"الوحش الذي صنعه الإنسان",goal:"أن يواجه المخلوق الذي صنعه بيديه",item:"دفتر تجارب مليء بالمعادلات",places:["معمل فوق برج تضربه الصواعق","قرية تخاف من الوحش","جبال جليدية في آخر العالم","بيت العالم الذي هرب من مخلوقه"],foes:["مخلوق يطلب رفيقا أو الانتقام","أهل قرية يحملون المشاعل","سر لا يستطيع الاعتراف به"]},
+ {keys:["شرلوك","هولمز","محقق مشهور"],title:"قضية لا تحل إلا بالعقل",goal:"أن يحل القضية قبل أن يفلت المجرم",item:"عدسة مكبرة وملاحظات لا يفهمها غيره",places:["شقة في شارع ضبابي بلندن","مسرح جريمة كما تركه القاتل","محطة قطار في الفجر","قصر ريفي مليء بالأسرار"],foes:["مجرم عبقري يترك ألغازا","شرطة تتهم الشخص الخطأ","شاهد يكذب ببراعة"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"قطار الموتى",goal:"أن يصل بالقطار إلى آخر محطة آمنة",item:"تذكرة قطار لرحلة لم تكتمل",places:["قطار سريع عرباته ممتلئة بالمصابين","محطة مزدحمة انهار فيها كل شيء","عربة أخيرة بابها لا يغلق","نفق طويل غارق في الظلام"],foes:["مصاب يتحول داخل العربة","حشد يضرب نوافذ القطار","باب يفتح في كل محطة"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"صحيت والعالم انتهى",goal:"أن يعرف كم نام وماذا حدث للعالم",item:"سوار مستشفى مكتوب عليه اسمه وتاريخ قديم",places:["غرفة مستشفى بابها مقفل من الخارج","ممرات خاوية عليها آثار دماء","شارع مليء بالسيارات المتروكة","كنيسة مليئة بالموتى الصامتين"],foes:["موتى يتحركون ببطء بين الأسرة","صمت مدينة كاملة","ذكريات لا تعود"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"المدينة المسورة",goal:"أن يحمي السور أو يهرب قبل أن يسقط",item:"مفتاح بوابة السور الوحيدة",places:["مدينة حولها سور عال","برج مراقبة يطل على آلاف الموتى","سوق داخل المدينة يبيع كل شيء بثمن","بيت على حدود السور"],foes:["حشد يضغط على السور ليلا ونهارا","حاكم يخفي الحقيقة عن الناس","نفق حفره أحدهم تحت السور"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"آخر علاج",goal:"أن يوصل الدم الذي يحمل العلاج إلى المعمل",item:"أنبوبة دم محفوظة في صندوق ثلج",places:["معمل أبحاث في آخر المدينة","طريق سريع مغلق بالسيارات","مستشفى ميداني بلا أطباء","جسر فوق نهر مليء بالموتى"],foes:["عصابة تريد العلاج لنفسها","ثلج يذوب والوقت ينفد","قطيع يتبع رائحة الدم"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"جزيرة الأمان",goal:"أن يعبر البحر إلى جزيرة لا موتى فيها",item:"قارب صغير ومحرك لا يعمل دائما",places:["ميناء مليء بالقوارب الغارقة","شاطئ يزحف عليه الموتى","جزيرة خضراء تظهر من بعيد","منارة قديمة ما تزال مضيئة"],foes:["موتى يمشون تحت الماء","عاصفة في عرض البحر","ناجون يتصارعون على القارب"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"حصار المول",goal:"أن يصمد في المول حتى تأتي النجدة",item:"مفاتيح كل محلات المول",places:["مول ضخم أبوابه الزجاجية موصدة","محل أسلحة داخل المول","سطح المول الذي يطل على المدينة الميتة","موقف سيارات تحت الأرض"],foes:["آلاف الموتى يضربون الزجاج","عصابة تريد دخول المول","كهرباء تنقطع كل ليلة"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"القاعدة الأخيرة",goal:"أن يصل إلى القاعدة العسكرية قبل إغلاقها",item:"جهاز لاسلكي يلتقط إشارة ضعيفة",places:["قاعدة عسكرية أسوارها من الأسلاك","مهبط طائرات مهجور","خندق حول القاعدة","غرفة قيادة مليئة بالخرائط"],foes:["أوامر بإطلاق النار على كل من يقترب","جندي مصاب يخفي عضته","طائرة أخيرة تستعد للإقلاع"]},
+ {keys:["زومبي","موتى احياء","موتى أحياء"],title:"مدرسة الناجين",goal:"أن يحمي الأطفال ويخرجهم من المدرسة",item:"جرس مدرسة إذا رن جاء الموتى",places:["مدرسة فصولها تحولت إلى غرف نوم","فناء مدرسة سوره عال","مكتبة المدرسة القديمة","مطبخ المدرسة ومخزن الطعام"],foes:["موتى عند بوابة المدرسة","طعام يكفي أسبوعا واحدا","طفل يبكي فيسمعه الجميع"]}
+];
 let storyCount=0;
 let lastStory=null;
 function genreOf(text){
   if(/زومبي|نهاية العالم|نهايه العالم|وباء|فيروس|موتى/.test(text))return 'zombie';
-  if(/وحش|رعب|شبح|جن|مسكون|مصاص|ذئب/.test(text))return 'horror';
+  if(/وحش|رعب|شبح|جن|مسكون|مصاص|ذئب|دراكولا|فرانكنشتاين/.test(text))return 'horror';
   if(/فضاء|كوكب|نجوم|مريخ|كائنات/.test(text))return 'space';
-  if(/تنين|سحر|مملكة|فارس|اميرة|أميرة|ساحر/.test(text))return 'fantasy';
-  if(/جريمة|محقق|قتل|سرقة|لص|غموض/.test(text))return 'crime';
+  if(/تنين|سحر|مملكة|فارس|اميرة|أميرة|ساحر|علاء الدين|سندريلا|روبن/.test(text))return 'fantasy';
+  if(/جريمة|محقق|قتل|سرقة|لص|غموض|شرلوك/.test(text))return 'crime';
   if(/حرب|جندي|معركة|جيش/.test(text))return 'war';
-  if(/بحر|قرصان|قراصنة|سفينة|كنز/.test(text))return 'sea';
+  if(/بحر|قرصان|قراصنة|سفينة|كنز|سندباد/.test(text))return 'sea';
   if(/روبوت|مستقبل|ذكاء|الة|آلة/.test(text))return 'future';
   return 'drama';
 }
@@ -302,100 +276,59 @@ function makeStory(topic,totalLines,cont,fullText){
     S=lastStory.state;topic=lastStory.topic;
   }else{
     let genre=genreOf((fullText||"")+" "+topic);
-    let heroName=/اسمي|انا البطل|أنا البطل/.test(fullText||"")&&memory.name
-      ?memory.name:pickR(rnd(2)?men:women);
+    let heroName=/اسمي|انا البطل|أنا البطل/.test(fullText||"")&&memory.name?memory.name:pickR(rnd(2)?men:women);
     let names=shuffle(men.concat(women).filter(n=>n!==heroName));
-    S={
-      genre:genre,topic:topic,chapter:1,
+    S={genre:genre,topic:topic,chapter:1,
       hero:{name:heroName,trait:pickR(traits),secret:pickR(secrets),health:100},
-      ally:{name:names[0],trait:pickR(traits),secret:pickR(secrets),trust:50,alive:true},
+      ally:{name:names[0],trait:pickR(traits),secret:pickR(secrets),trust:50},
       rival:{name:names[1],trait:pickR(traits),secret:pickR(secrets),trust:20},
       villain:{name:names[2],trait:pickR(traits),secret:pickR(secrets)},
-      clues:0,supplies:3,betrayed:false,item:null,placeIndex:0
-    };
+      clues:0,supplies:3,betrayed:false,item:null,placeIndex:0};
   }
   const worlds={
-    zombie:{titles:["حين سقط العالم","آخر مدينة مضيئة","الليلة التي مات فيها الصمت","أرض الموتى الأحياء"],
-      places:["مدينة خاوية تتناثر فيها السيارات المحطمة","مستشفى مهجور تفوح منه رائحة الموت","محطة مترو غارقة في الظلام","حي سكني نوافذه مكسورة","مخزن أغذية نهبه الناجون","جسر مقطوع فوق نهر أسود","مدرسة تحولت إلى ملاذ أخير","شارع طويل لا يتحرك فيه إلا الموتى","مطار توقفت طائراته إلى الأبد","فندق حوله الناجون إلى حصن"],
-      foes:["قطيع من الموتى الأحياء","زومبي ضخم لا يسقط بسهولة","مصاب يتحول أمام عينيه","حشد يزحف نحو الباب","ناجون يسرقون ما تبقى من الطعام"],
-      sounds:["أنين بعيد يقترب ببطء","صوت أظافر تخدش الباب","صرخة انقطعت فجأة","خطوات متثاقلة في الممر"],
-      goal:"أن يصل إلى منطقة الأمان قبل أن ينفد الطعام والدواء",wound:"فقدان أسرته في اليوم الأول من الانهيار"},
-    horror:{titles:["ما وراء الباب","البيت الذي لا ينام","همس في الظلام"],
-      places:["بيت قديم على أطراف القرية","قبو لا يدخله الضوء","غابة تتشابك أغصانها كالأصابع","مقبرة يغطيها الضباب","غرفة مرايا لا تعكس الوجوه كما هي","برج مهجور يطل على البحر"],
-      foes:["ظل يقف حيث لا يقف أحد","صوت ينادي باسمه من الغرفة المجاورة","وجه يظهر في المرآة ولا يظهر في الحقيقة"],
-      sounds:["باب يفتح وحده في آخر الممر","همس لا تفهم كلماته","ضحكة طفل في بيت خال"],
-      goal:"أن يعرف سر البيت قبل أن يبتلعه",wound:"ذكرى ليلة لم يتكلم عنها قط"},
-    space:{titles:["آخر إشارة من الأرض","صمت بين النجوم"],
-      places:["محطة مدارية تدور فوق كوكب ميت","سطح كوكب أحمر لا هواء فيه","سفينة صامتة منذ مئة عام","قاعدة قمرية انقطع اتصالها"],
-      foes:["عطل يهدد الأكسجين","إشارة غامضة من الفراغ","عاصفة شمسية تقترب"],
-      sounds:["صفير أجهزة لا يتوقف","صمت الفضاء المطلق","إنذار أحمر يضيء الممرات"],
-      goal:"أن يعود إلى الأرض أو يرسل الحقيقة قبل فوات الأوان",wound:"وعد قطعه لمن تركهم خلفه"},
-    fantasy:{titles:["عرش الرماد","حين بكت التنانين"],
-      places:["مملكة تحترق حدودها","غابة تتكلم أشجارها","قلعة فوق جبل من الزجاج","سوق للسحرة واللصوص"],
-      foes:["تنين عجوز يحرس الكنز","ساحر باع روحه للظلام","جيش من الظلال"],
-      sounds:["زئير يهز الجبل","تعويذة تهمس بها الريح","سيوف تتصادم في البعيد"],
-      goal:"أن يستعيد العرش أو يكسر اللعنة",wound:"اسم عائلة سقط من التاريخ"},
-    crime:{titles:["الملف الأخير","من قتل الحقيقة"],
-      places:["مكتب محقق تفوح منه رائحة القهوة","زقاق ضيق خلف المسرح","شقة الضحية كما تركها القاتل","قسم شرطة لا ينام"],
-      foes:["قاتل لا يترك أثرا","شاهد يغير أقواله كل مرة","مسؤول يخفي الملفات"],
-      sounds:["مطر يضرب النافذة","هاتف يرن ولا أحد يرد","خطوات في الزقاق المظلم"],
-      goal:"أن يصل إلى القاتل قبل أن يقتل مرة أخرى",wound:"قضية قديمة أغلقت ظلما"},
-    war:{titles:["قبل أن يسكت المدفع","رسائل من الخندق"],
-      places:["خندق غارق في الطين","قرية دمرها القصف","جسر يتنازع عليه الجيشان","مستشفى ميداني لا ينام"],
-      foes:["قصف لا يتوقف","قناص يختبئ في الخراب","أوامر لا ترحم"],
-      sounds:["انفجار يهز الأرض","صفير قذيفة تقترب","صمت ما بعد المعركة"],
-      goal:"أن يعود برفاقه أحياء",wound:"وجه رفيق سقط بجانبه"},
-    sea:{titles:["خريطة الدم والذهب","لعنة الجزيرة"],
-      places:["سفينة تترنح في العاصفة","جزيرة لا تظهر على الخرائط","ميناء للقراصنة والهاربين","كهف تغمره المياه عند المد"],
-      foes:["قرصان لا يعرف الرحمة","عاصفة تبتلع السفن","تمرد على ظهر السفينة"],
-      sounds:["أمواج تضرب الخشب","نوارس تصرخ فوق الصاري","حبال تئن تحت الريح"],
-      goal:"أن يجد الكنز أو ينجو من لعنته",wound:"أب غرق ولم يعد"},
-    future:{titles:["حين تعلمت الآلات الحلم","ذاكرة محذوفة"],
-      places:["مدينة تحكمها الشاشات","مصنع روبوتات صامت","حي فقير خارج الشبكة","برج الشركة التي تملك كل شيء"],
-      foes:["ذكاء اصطناعي يراقب الجميع","روبوت تعلم أن يكذب","نظام يمحو الذكريات"],
-      sounds:["طنين الآلات الذي لا ينام","إعلانات تهمس في كل جدار"],
-      goal:"أن يستعيد ذاكرته وحريته",wound:"ذكرى محذوفة يشعر بفراغها"},
-    drama:{titles:["الرجوع","ما لم يقل","مدينة لا تنسى"],
-      places:["مقهى قديم تفوح منه رائحة البن","شقة فارغة بابها مفتوح","محطة قطار في منتصف الليل","مكتبة مغلقة منذ عشرين عاما","بيت العائلة القديم","ورشة صغيرة في حي شعبي"],
-      foes:["رجل أعمال لا يرى أحد وجهه الحقيقي","صديق قديم تغير مع الزمن","مسؤول كبير يخفي الملفات"],
-      sounds:["مطر على الأسفلت","أذان بعيد يقطع السكون","ضجيج مدينة تستيقظ ببطء"],
-      goal:"أن يواجه الماضي ويغلق بابه أخيرا",wound:"كلمة قالها أمه قبل رحيلها ولم يفهمها"}
+    zombie:{titles:["حين سقط العالم","آخر مدينة مضيئة","الليلة التي مات فيها الصمت"],places:["مدينة خاوية تتناثر فيها السيارات المحطمة","مستشفى مهجور","محطة مترو غارقة في الظلام","مخزن أغذية نهبه الناجون","جسر مقطوع فوق نهر أسود","مدرسة تحولت إلى ملاذ أخير"],foes:["قطيع من الموتى الأحياء","زومبي ضخم لا يسقط بسهولة","مصاب يتحول أمام عينيه","حشد يزحف نحو الباب"],sounds:["أنين بعيد يقترب ببطء","صوت أظافر تخدش الباب","صرخة انقطعت فجأة"],goal:"أن يصل إلى منطقة الأمان",wound:"فقدان أسرته في اليوم الأول"},
+    horror:{titles:["ما وراء الباب","البيت الذي لا ينام"],places:["بيت قديم على أطراف القرية","قبو لا يدخله الضوء","غابة تتشابك أغصانها","مقبرة يغطيها الضباب"],foes:["ظل يقف حيث لا يقف أحد","صوت ينادي باسمه","وجه يظهر في المرآة"],sounds:["باب يفتح وحده","همس لا تفهم كلماته"],goal:"أن يعرف سر البيت",wound:"ذكرى ليلة لم يتكلم عنها"},
+    space:{titles:["آخر إشارة من الأرض","صمت بين النجوم"],places:["محطة مدارية","سطح كوكب أحمر","سفينة صامتة منذ مئة عام"],foes:["عطل يهدد الأكسجين","إشارة غامضة من الفراغ"],sounds:["صفير أجهزة لا يتوقف","صمت الفضاء"],goal:"أن يعود إلى الأرض",wound:"وعد قطعه لمن تركهم"},
+    fantasy:{titles:["عرش الرماد","حين بكت التنانين"],places:["مملكة تحترق حدودها","غابة تتكلم أشجارها","قلعة فوق جبل من الزجاج"],foes:["تنين عجوز","ساحر باع روحه للظلام"],sounds:["زئير يهز الجبل","تعويذة تهمس بها الريح"],goal:"أن يكسر اللعنة",wound:"اسم عائلة سقط من التاريخ"},
+    crime:{titles:["الملف الأخير","من قتل الحقيقة"],places:["مكتب محقق","زقاق ضيق خلف المسرح","شقة الضحية"],foes:["قاتل لا يترك أثرا","شاهد يغير أقواله"],sounds:["مطر يضرب النافذة","هاتف يرن ولا أحد يرد"],goal:"أن يصل إلى القاتل",wound:"قضية قديمة أغلقت ظلما"},
+    war:{titles:["قبل أن يسكت المدفع","رسائل من الخندق"],places:["خندق غارق في الطين","قرية دمرها القصف","جسر يتنازع عليه الجيشان"],foes:["قصف لا يتوقف","قناص يختبئ في الخراب"],sounds:["انفجار يهز الأرض","صمت ما بعد المعركة"],goal:"أن يعود برفاقه أحياء",wound:"وجه رفيق سقط بجانبه"},
+    sea:{titles:["خريطة الدم والذهب","لعنة الجزيرة"],places:["سفينة تترنح في العاصفة","جزيرة لا تظهر على الخرائط","ميناء للقراصنة"],foes:["قرصان لا يعرف الرحمة","عاصفة تبتلع السفن"],sounds:["أمواج تضرب الخشب","نوارس تصرخ"],goal:"أن يجد الكنز",wound:"أب غرق ولم يعد"},
+    future:{titles:["حين تعلمت الآلات الحلم","ذاكرة محذوفة"],places:["مدينة تحكمها الشاشات","مصنع روبوتات صامت","حي خارج الشبكة"],foes:["ذكاء اصطناعي يراقب الجميع","روبوت تعلم أن يكذب"],sounds:["طنين الآلات","إعلانات تهمس في الجدران"],goal:"أن يستعيد ذاكرته",wound:"ذكرى محذوفة"},
+    drama:{titles:["الرجوع","ما لم يقل"],places:["مقهى قديم","شقة فارغة بابها مفتوح","محطة قطار في منتصف الليل","بيت العائلة القديم"],foes:["رجل أعمال غامض","صديق قديم تغير"],sounds:["مطر على الأسفلت","ضجيج مدينة تستيقظ"],goal:"أن يواجه الماضي",wound:"كلمة قالها أمه قبل رحيلها"}
   };
-  const W=worlds[S.genre];
+  let W=Object.assign({},worlds[S.genre]);
+  if(!cont){
+    let matches=PLOTS.filter(p=>p.keys.some(k=>((fullText||"")+" "+topic).includes(k)));
+    if(matches.length){
+      let plot=matches[Math.floor(Math.random()*matches.length)];
+      S.title=plot.title;
+      S.places=shuffle(plot.places);
+      S.item=plot.item;
+      W.goal=plot.goal;
+      W.foes=plot.foes;
+    }
+  }
   if(!S.title)S.title=pickR(W.titles);
   if(!S.places)S.places=shuffle(W.places);
-  const items=["صورة قديمة شخبط أحدهم على وجوهها","رسالة مكتوبة بخط مرتعش","مفتاح لا باب معروف له","تسجيل صوتي مدته دقيقة واحدة","ساعة توقفت عند لحظة بعينها","دفتر مليء بالأسماء والتواريخ","خاتم محفور عليه حرفان","هاتف مكسور ما يزال يرن"];
+  const items=["صورة قديمة","رسالة مكتوبة بخط مرتعش","مفتاح لا باب معروف له","تسجيل صوتي مدته دقيقة","ساعة توقفت عند لحظة بعينها","دفتر مليء بالأسماء","خاتم محفور عليه حرفان","هاتف مكسور ما يزال يرن"];
   if(!S.item)S.item=pickR(items);
   const hero=S.hero.name,ally=S.ally.name,rival=S.rival.name,villain=S.villain.name;
-  const times=["عند الفجر","في منتصف الليل","قبل الغروب بقليل","بعد أن توقف المطر","حين خفتت الأضواء كلها","في أول الليل","قبل أن تستيقظ المدينة"];
-  const details=["وكان الهواء أبرد مما ينبغي","ولم يكن في المكان سوى ظله","وكانت رائحة الغبار تملأ صدره","ويداه ترتجفان رغم محاولته إخفاء ذلك","وكل خطوة كانت تترك صدى أطول من المعتاد","ونظر خلفه مرة أخيرة قبل أن يكمل","وكتم أنفاسه حتى مر الخطر","وتذكر وجه أمه فاشتد عزمه"];
-  let lines=[];
-  let used=new Set();
+  const times=["عند الفجر","في منتصف الليل","قبل الغروب بقليل","بعد أن توقف المطر","في أول الليل"];
+  const details=["وكان الهواء أبرد مما ينبغي","ولم يكن في المكان سوى ظله","وكانت رائحة الغبار تملأ صدره","ويداه ترتجفان رغم محاولته إخفاء ذلك","ونظر خلفه مرة أخيرة قبل أن يكمل","وكتم أنفاسه حتى مر الخطر"];
+  let lines=[],used=new Set();
   function push(line){
     let tries=0;
-    while(used.has(line)&&tries<25){
-      line=line.replace(/\.$/,"")+"، "+pickR(details)+".";
-      tries++;
-    }
+    while(used.has(line)&&tries<25){line=line.replace(/\.$/,"")+"، "+pickR(details)+".";tries++;}
     used.add(line);lines.push(line);
   }
   if(cont){
-    push("📖 تكملة: "+S.title);
-    push("قصة عن: "+topic);
-    S.chapter++;
-    push("الفصل "+S.chapter+": ما بعد النهاية");
+    push("📖 تكملة: "+S.title);push("قصة عن: "+topic);
+    S.chapter++;push("الفصل "+S.chapter+": ما بعد النهاية");
     push("لم تكن تلك نهاية الحكاية، بل كانت الهدنة التي تسبق العاصفة.");
     push("عاد "+hero+" إلى حيث توقف كل شيء، و"+ally+" إلى جواره كما كان.");
   }else{
-    push("📖 "+S.title);
-    push("قصة عن: "+topic);
-    push("الفصل الأول: البداية");
-    push(pickR([
-      "لم يكن "+hero+" يعلم أن ذلك اليوم سيقسم حياته إلى ما قبل وما بعد.",
-      "في الليلة التي تغير فيها كل شيء، كان "+hero+" وحده تماما.",
-      "استيقظ "+hero+" على عالم لا يشبه العالم الذي نام فيه.",
-      "وصلت الرسالة إلى "+hero+" في وقت لم يعد فيه للرسائل معنى."
-    ]));
+    push("📖 "+S.title);push("قصة عن: "+topic);push("الفصل الأول: البداية");
+    push(pickR(["لم يكن "+hero+" يعلم أن ذلك اليوم سيقسم حياته إلى ما قبل وما بعد.","في الليلة التي تغير فيها كل شيء، كان "+hero+" وحده تماما.","استيقظ "+hero+" على عالم لا يشبه العالم الذي نام فيه.","وصلت الرسالة إلى "+hero+" في وقت لم يعد فيه للرسائل معنى."]));
     push("كان "+hero+" "+S.hero.trait+"، وهذا ما جعله ينجو حين سقط غيره.");
     push("وكان معه "+ally+"، "+S.ally.trait+".");
     push("أما "+villain+" فكان يتحرك في الظل، "+S.villain.trait+".");
@@ -405,73 +338,44 @@ function makeStory(topic,totalLines,cont,fullText){
   function scene(){
     let place=S.places[S.placeIndex%S.places.length];
     let roll=rnd(10);
-    if(roll===0){
-      S.placeIndex++;
-      push("انتقلوا إلى "+place+"، "+pickR(times)+"، و"+pickR(W.sounds)+".");
-    }else if(roll===1){
-      S.clues++;
-      push("في "+place+" وجد "+hero+" دليلا جديدا، فصارت الأدلة في يده "+S.clues+"، وكل دليل يقربه من الحقيقة ويبعده عن الأمان.");
-    }else if(roll===2){
-      S.hero.health-=rnd(15)+5;
-      push("واجههم "+pickR(W.foes)+"، فأصيب "+hero+" وتراجعت قوته، لكنه رفض أن يسقط.");
-      if(S.hero.health<40)push("قال "+ally+" وهو يسنده: أنت تنزف وتكابر، اجلس قبل أن تقع.");
-    }else if(roll===3){
-      if(S.supplies>0){
-        S.supplies--;
-        S.hero.health=Math.min(100,S.hero.health+15);
-        push("تقاسموا ما تبقى من المؤن، ولم يبق معهم إلا القليل، فصار كل قرار بعد ذلك حسابا للبقاء.");
-      }else{
-        push("فتح "+ally+" الحقيبة فوجدها فارغة، فنظر إلى "+hero+" ولم يقل شيئا، وكان الصمت أبلغ من الكلام.");
-      }
-    }else if(roll===4){
-      S.ally.trust+=10;
-      push("أنقذ "+ally+" حياة "+hero+" في اللحظة الأخيرة، فازدادت ثقته به، وصار الدين بينهما أكبر من الكلام.");
-    }else if(roll===5){
-      if(!S.betrayed&&rnd(3)===0){
-        S.betrayed=true;S.ally.trust-=40;
-        push("اكتشف "+hero+" أن "+rival+" كان يخبر "+villain+" بكل تحركاتهم، فانكسر شيء لا يصلح بالاعتذار.");
-      }else{
-        push("ظهر "+rival+" من حيث لا يتوقعون، وقال: ما زلتم أحياء؟ يبدو أن الحظ يحبكم.");
-      }
-    }else if(roll===6){
+    if(roll===0){S.placeIndex++;push("انتقلوا إلى "+place+"، "+pickR(times)+"، و"+pickR(W.sounds)+".");}
+    else if(roll===1){S.clues++;push("في "+place+" وجد "+hero+" دليلا جديدا، فصارت الأدلة في يده "+S.clues+".");}
+    else if(roll===2){S.hero.health-=rnd(15)+5;push("واجههم "+pickR(W.foes)+"، فأصيب "+hero+" وتراجعت قوته، لكنه رفض أن يسقط.");if(S.hero.health<40)push("قال "+ally+" وهو يسنده: أنت تنزف وتكابر، اجلس قبل أن تقع.");}
+    else if(roll===3){
+      if(S.supplies>0){S.supplies--;S.hero.health=Math.min(100,S.hero.health+15);push("تقاسموا ما تبقى من المؤن، ولم يبق معهم إلا القليل.");}
+      else push("فتح "+ally+" الحقيبة فوجدها فارغة، فنظر إلى "+hero+" ولم يقل شيئا.");
+    }
+    else if(roll===4){S.ally.trust+=10;push("أنقذ "+ally+" حياة "+hero+" في اللحظة الأخيرة، فازدادت ثقته به.");}
+    else if(roll===5){
+      if(!S.betrayed&&rnd(3)===0){S.betrayed=true;S.ally.trust-=40;push("اكتشف "+hero+" أن "+rival+" كان يخبر "+villain+" بكل تحركاتهم.");}
+      else push("ظهر "+rival+" من حيث لا يتوقعون، وقال: ما زلتم أحياء؟");
+    }
+    else if(roll===6){
       push("قال "+ally+": "+pickR(["لماذا نكمل؟","أنت تخفي عني شيئا.","إن متنا هنا فلن يعرف أحد.","أخائف أنت؟"]));
       push("أجاب "+hero+": "+pickR(["لأن التوقف موت أبطأ.","أخفي ما يحميك.","سيعرفون، سأترك أثرا.","نعم، لكن الخوف لن يوقفني."]));
-    }else if(roll===7){
-      push("تذكر "+hero+" أن "+ally+" "+S.ally.secret+"، فتساءل كم سرا آخر يخفيه عنه.");
-    }else if(roll===8){
-      if(S.clues>=3){
-        push("جمع "+hero+" الأدلة الثلاثة أمامه، وفجأة رأى الصورة كاملة لأول مرة.");
-        S.clues=0;
-      }else{
-        push("أخرج "+hero+" "+S.item+" وتأمله طويلا، كأن الإجابة محفورة عليه.");
-      }
-    }else{
-      push("مرت الساعات ثقيلة في "+place+"، و"+hero+" مستيقظ يجمع الخيوط واحدا بعد آخر.");
     }
+    else if(roll===7)push("تذكر "+hero+" أن "+ally+" "+S.ally.secret+"، فتساءل كم سرا آخر يخفيه عنه.");
+    else if(roll===8){
+      if(S.clues>=3){push("جمع "+hero+" الأدلة الثلاثة أمامه، وفجأة رأى الصورة كاملة.");S.clues=0;}
+      else push("أخرج "+hero+" "+S.item+" وتأمله طويلا.");
+    }
+    else push("مرت الساعات ثقيلة في "+place+"، و"+hero+" مستيقظ يجمع الخيوط.");
   }
   while(lines.length<totalLines-12){
     if(lines.length%50===0){
       S.chapter++;
-      lines.push("الفصل "+S.chapter+": "+pickR(["الخيط الأول","وجوه قديمة","ما قيل وما لم يقل","ليلة طويلة","حساب قديم","نقطة اللاعودة","الوجه الحقيقي","الهدنة","الانكسار","العودة"]));
+      lines.push("الفصل "+S.chapter+": "+pickR(["الخيط الأول","وجوه قديمة","ليلة طويلة","حساب قديم","نقطة اللاعودة","الوجه الحقيقي","الهدنة","الانكسار","العودة"]));
       continue;
     }
     scene();
   }
   push("الفصل الأخير: المواجهة");
   push("وقف "+hero+" وجها لوجه أمام "+villain+"، و"+ally+" إلى جواره رغم كل ما حدث.");
-  push(pickR([
-    "وفي تلك اللحظة أدرك "+hero+" أن العدو الحقيقي كان أقرب مما ظن.",
-    "وانكشف سر "+villain+" أخيرا: كان "+S.villain.secret+".",
-    "وأدرك "+hero+" أن "+S.item+" كان مفتاح كل شيء منذ البداية."
-  ]));
+  push(pickR(["وفي تلك اللحظة أدرك "+hero+" أن العدو الحقيقي كان أقرب مما ظن.","وانكشف سر "+villain+" أخيرا: كان "+S.villain.secret+".","وأدرك "+hero+" أن "+S.item+" كان مفتاح كل شيء منذ البداية."]));
   push("قال "+villain+": أتظن أنك انتصرت؟");
   push("أجاب "+hero+" بهدوء غريب: لم أكن ألعب لأنتصر، كنت ألعب لأنهي الأمر.");
-  push(S.hero.health>50
-    ?"خرج "+hero+" من المواجهة واقفا على قدميه، وإن كان التعب قد حفر وجهه."
-    :"خرج "+hero+" من المواجهة محمولا على كتف "+ally+"، لكنه خرج حيا، وهذا وحده انتصار.");
-  push(S.ally.trust>=50
-    ?"نظر "+ally+" إليه وابتسم: قلت لك إننا سنصل معا."
-    :"لم يقل "+ally+" شيئا، فبعض الجراح لا تصلحها الكلمات.");
+  push(S.hero.health>50?"خرج "+hero+" من المواجهة واقفا على قدميه.":"خرج "+hero+" من المواجهة محمولا على كتف "+ally+"، لكنه خرج حيا.");
+  push(S.ally.trust>=50?"نظر "+ally+" إليه وابتسم: قلت لك إننا سنصل معا.":"لم يقل "+ally+" شيئا، فبعض الجراح لا تصلحها الكلمات.");
   push("لكن في الظلام، كان شيء ما ما يزال يتحرك.");
   push("يتبع... قل: كمل القصه");
   lastStory={topic:topic,genre:S.genre,hero:hero,other:ally,chapter:S.chapter,title:S.title,state:S};
@@ -489,62 +393,28 @@ function sendStory(topic,long,cont,fullText){
   }
 }
 const insults=["غبي","حمار","فاشل","كلب","زبالة","اهبل","عبيط","تافه","حقير","واطي","خايب","معفن","قذر","وسخ"];
-const roasts=[
-  "يا فاشل، انت لو دخلت مسابقة اغبى واحد هتطلع التاني 😂",
-  "دماغك دي شغالة ولا ديكور؟ 😂",
-  "انت بتفكر ببطء السلحفاة وهي نايمة 😂",
-  "لو الغباء كان فلوس، كنت بقيت اغنى واحد في مصر 😂",
-  "يا معفن، ريحتك وصلت لحد السيرفر 😂",
-  "انت عامل زي الواي فاي الضعيف، موجود بس مالكش لازمة 😂",
-  "وشك ده ولا خريطة مصر بعد الزلزال؟ 😂",
-  "يا خايب، انت لو لعبت ضد نفسك هتخسر 😂",
-  "ذكاءك زي بطارية الموبايل القديم، بيخلص بسرعة 😂",
-  "يا اهبل، انت بتتوه وانت رايح الحمام 😂",
-  "شعرك ده ولا عش عصافير مهجور؟ 😂",
-  "انت بتاكل كتير لدرجة ان التلاجة بتخاف منك 😂",
-  "صوتك عامل زي صوت الباب اللي بيزيق 😂",
-  "نومك تقيل لدرجة ان المنبه بيصحى قبلك ويهرب 😂",
-  "دماغك فاضية لدرجة ان الصدى بيرد عليك 😂",
-  "لو الكسل رياضة، كنت خدت دهب في الاولمبياد 😂",
-  "وشك بيخوف الكاميرا، عشان كده صورك كلها مهزوزة 😂",
-  "انت بتذاكر بالعافية وبرضه بتنسى اسمك 😂",
-  "لو دخلت سباق مع سلحفاة، السلحفاة هتستناك عند خط النهاية 😂",
-  "كلامك كتير وفايدتك قليلة زي اعلانات اليوتيوب 😂"
-];
+const roasts=["يا فاشل، انت لو دخلت مسابقة اغبى واحد هتطلع التاني 😂","دماغك دي شغالة ولا ديكور؟ 😂","انت بتفكر ببطء السلحفاة وهي نايمة 😂","لو الغباء كان فلوس، كنت بقيت اغنى واحد في مصر 😂","يا معفن، ريحتك وصلت لحد السيرفر 😂","انت عامل زي الواي فاي الضعيف، موجود بس مالكش لازمة 😂","وشك ده ولا خريطة مصر بعد الزلزال؟ 😂","يا خايب، انت لو لعبت ضد نفسك هتخسر 😂","ذكاءك زي بطارية الموبايل القديم، بيخلص بسرعة 😂","يا اهبل، انت بتتوه وانت رايح الحمام 😂","شعرك ده ولا عش عصافير مهجور؟ 😂","انت بتاكل كتير لدرجة ان التلاجة بتخاف منك 😂","صوتك عامل زي صوت الباب اللي بيزيق 😂","نومك تقيل لدرجة ان المنبه بيصحى قبلك ويهرب 😂","دماغك فاضية لدرجة ان الصدى بيرد عليك 😂","لو الكسل رياضة، كنت خدت دهب في الاولمبياد 😂","وشك بيخوف الكاميرا، عشان كده صورك كلها مهزوزة 😂","انت بتذاكر بالعافية وبرضه بتنسى اسمك 😂","لو دخلت سباق مع سلحفاة، السلحفاة هتستناك عند خط النهاية 😂","كلامك كتير وفايدتك قليلة زي اعلانات اليوتيوب 😂"];
 function roast(){
   let mine=Object.keys(learnedInsults);
   if(mine.length&&Math.random()<0.5){
     let w=mine[Math.floor(Math.random()*mine.length)];
     return "يا "+w+"، انت عارف ان "+w+" معناها "+learnedInsults[w]+"؟ اهو انت كده بالظبط 😂";
   }
-  let i;
-  do{i=Math.floor(Math.random()*roasts.length);}while(i===lastRoast);
-  lastRoast=i;
-  return roasts[i];
+  let i;do{i=Math.floor(Math.random()*roasts.length);}while(i===lastRoast);
+  lastRoast=i;return roasts[i];
 }
-const jokes=[
-  "مرة واحد راح للدكتور قاله كل ما اشرب شاي عيني توجعني، قاله شيل المعلقة من الكوباية 😂",
-  "مرة واحد نام بدري عشان يصحى بدري، صحي لقى نفسه عايز ينام تاني 😂",
-  "مرة واحد اشترى نضارة شمس بالليل عشان يشوف احلامه بوضوح 😂",
-  "مرة واحد نسي كلمة السر، غيرها ونسي الجديدة كمان 😂",
-  "مرة سمكة دخلت البحر، طلعت مبلولة 😂"
-];
+const jokes=["مرة واحد راح للدكتور قاله كل ما اشرب شاي عيني توجعني، قاله شيل المعلقة من الكوباية 😂","مرة واحد نام بدري عشان يصحى بدري، صحي لقى نفسه عايز ينام تاني 😂","مرة واحد اشترى نضارة شمس بالليل عشان يشوف احلامه بوضوح 😂","مرة واحد نسي كلمة السر، غيرها ونسي الجديدة كمان 😂","مرة سمكة دخلت البحر، طلعت مبلولة 😂"];
 function tryMath(s){
   let m=s.replace(/\s/g,'').match(/^(-?\d+\.?\d*)([+\-*\/x])(-?\d+\.?\d*)$/);
   if(!m)return null;
   let a=parseFloat(m[1]),b=parseFloat(m[3]),op=m[2],r;
-  if(op==='+')r=a+b;
-  if(op==='-')r=a-b;
-  if(op==='*'||op==='x')r=a*b;
+  if(op==='+')r=a+b;if(op==='-')r=a-b;if(op==='*'||op==='x')r=a*b;
   if(op==='/'){if(b===0)return "مينفعش نقسم على صفر";r=a/b;}
   return "الناتج: "+(Math.round(r*100000)/100000);
 }
 function makeImage(promptAr){
-  if(!navigator.onLine){say("الصور بس هي اللي محتاجة نت 📶، كل الباقي شغال من غيره");return;}
-  let en=promptAr.split(/\s+/).map(w=>{
-    let k=closest(w,arEn);
-    return k?arEn[k]:w;
-  }).join(" ");
+  if(!navigator.onLine){say("الصور بس هي اللي محتاجة نت 📶");return;}
+  let en=promptAr.split(/\s+/).map(w=>{let k=closest(w,arEn);return k?arEn[k]:w;}).join(" ");
   let d=bubble("برسمهالك... 🎨",'ai');
   let img=document.createElement('img');
   img.src="https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=512&height=512";
@@ -579,36 +449,21 @@ function reply(t){
   let teach=low.match(/احفظ\s+(شتيمة|كلمة)\s+(.+?)\s+معناها\s+(.+)/);
   if(teach){
     let type=teach[1],word=teach[2].trim(),meaning=teach[3].trim();
-    if(type==="شتيمة"){learnedInsults[word]=meaning;saveAll();
-      say("حفظتها ✅ "+word+" يعني "+meaning+"، هقولها في وضع قليل الادب");}
-    else{learned[word]=meaning;slang[word]="يعني "+meaning;saveAll();
-      say("حفظتها ✅ "+word+" يعني "+meaning);}
+    if(type==="شتيمة"){learnedInsults[word]=meaning;saveAll();say("حفظتها ✅ "+word+" يعني "+meaning);}
+    else{learned[word]=meaning;slang[word]="يعني "+meaning;saveAll();say("حفظتها ✅ "+word+" يعني "+meaning);}
     return;
   }
-  if(has(low,["وضع محترم","اتكلم باحترام","خلاص متشتمش","متشتمش","احترم نفسك"])){
-    mode='respect';say("حاضر يا معلم 🙏 دخلت الوضع المحترم");return;
-  }
-  if(has(low,["وضع قليل الادب","قليل الادب","اشتم","شتمني","هزقني"])){
-    mode='rude';say("دخلت وضع قليل الادب 😈\n"+roast());return;
-  }
+  if(has(low,["وضع محترم","اتكلم باحترام","متشتمش","احترم نفسك"])){mode='respect';say("حاضر يا معلم 🙏 دخلت الوضع المحترم");return;}
+  if(has(low,["وضع قليل الادب","قليل الادب","اشتم","شتمني","هزقني"])){mode='rude';say("دخلت وضع قليل الادب 😈\n"+roast());return;}
   if(rude()&&has(low,["كمان","تاني"])){say(roast());return;}
-  if(has(low,["كمل","اكمل","تكملة","تكمله","الجزء التاني","الجزء الثاني"])&&lastStory){
-    sendStory(lastStory.topic,false,true,low);
-    return;
-  }
+  if(has(low,["كمل","اكمل","تكملة","تكمله","الجزء التاني"])&&lastStory){sendStory(lastStory.topic,false,true,low);return;}
   if(has(low,["قصة","قصه","رواية","روايه","حدوتة","حدوته"])){
-    let topic=extractTopic(low);
-    let long=low.includes("طويل")||low.includes("رواي");
-    sendStory(topic,long,false,low);
-    return;
+    sendStory(extractTopic(low),low.includes("طويل")||low.includes("رواي"),false,low);return;
   }
   let drawMatch=low.match(/^(ارسم|اعمل صورة|صورة|رسم)\s+(.+)/);
   if(drawMatch){makeImage(drawMatch[2]);return;}
   let sentMatch=low.match(/ترجم(?:لي)?\s+(?:جملة\s+|الجملة\s+)?(.+\s+.+)/);
-  if(sentMatch){
-    say("الترجمة: "+translateSentence(sentMatch[1].trim()));
-    return;
-  }
+  if(sentMatch){say("الترجمة: "+translateSentence(sentMatch[1].trim()));return;}
   let meanMatch=low.match(/يعني ايه\s+(.+)|معنى\s+(.+)/);
   if(meanMatch&&!low.includes("ترجم")){
     let w=(meanMatch[1]||meanMatch[2]).trim();
@@ -616,38 +471,26 @@ function reply(t){
     let k=closest(w,slang);
     if(k&&!/^[a-z]+$/.test(w)&&!arEn[w]){say(k+" "+slang[k]);return;}
   }
-  function cleanWord(w){
-    return w.replace(/[؟?!.,،]/g,'').replace(/ة$/,'ه').replace(/أ|إ|آ/g,'ا');
-  }
+  function cleanWord(w){return w.replace(/[؟?!.,،]/g,'').replace(/ة$/,'ه').replace(/أ|إ|آ/g,'ا');}
   const namesList=["محمد","يوسف","احمد","علي","عمر","كريم","سارة","مريم","نور","ليلى","حسن","حسين","ابراهيم","خالد","طارق","زياد","ادم","حمزة","سيف"];
   function translateWord(w){
     let c=cleanWord(w);
     if(namesList.includes(c))return null;
-    if(/^[a-z]+$/.test(c)){
-      return enAr[c]?c+" بالعربي: "+enAr[c]:null;
-    }
+    if(/^[a-z]+$/.test(c))return enAr[c]?c+" بالعربي: "+enAr[c]:null;
     let variants=[c,c.replace(/^ال/,''),c.replace(/^ا/,'')];
-    for(let v of variants){
-      for(let ar in arEn){
+    for(let v of variants)
+      for(let ar in arEn)
         if(cleanWord(ar)===v)return w+" بالانجليزي: "+arEn[ar];
-      }
-    }
     return null;
   }
-  let transMatch=low.match(/(?:ترجم|ترجمة|ترجمه|معنى|يعني ايه)\s+(?:كلمة\s+|كلمه\s+)?(.+)/)
-    ||low.match(/^(.+?)\s+(?:بالانجليزي|بالإنجليزي|بالعربي|بالانجليش)$/);
+  let transMatch=low.match(/(?:ترجم|ترجمة|ترجمه|معنى|يعني ايه)\s+(?:كلمة\s+|كلمه\s+)?(.+)/)||low.match(/^(.+?)\s+(?:بالانجليزي|بالإنجليزي|بالعربي|بالانجليش)$/);
   if(transMatch){
-    let phrase=transMatch[1].trim();
-    let words=phrase.split(/\s+/);
+    let words=transMatch[1].trim().split(/\s+/);
     if(words.length===1){
       let r=translateWord(words[0]);
       say(r||("كلمة "+words[0]+" مش عندي في القاموس، علمني: احفظ كلمة "+words[0]+" معناها كذا"));
     }else{
-      let out=words.map(w=>{
-        let r=translateWord(w);
-        return r?r.split(": ")[1]:w;
-      });
-      say("الترجمة: "+out.join(" "));
+      say("الترجمة: "+words.map(w=>{let r=translateWord(w);return r?r.split(": ")[1]:w;}).join(" "));
     }
     return;
   }
@@ -663,26 +506,16 @@ function reply(t){
   }
   for(let w in learned){
     if(low.includes(w)){
-      say(pick([
-        "ايوه "+w+"، اللي هي "+learned[w]+"، فاهمك يا معلم 😎",
-        w+"؟ دي انت علمتهالي، معناها "+learned[w],
-        "تمام، "+w+" يعني "+learned[w]
-      ]));
+      say(pick(["ايوه "+w+"، اللي هي "+learned[w]+"، فاهمك يا معلم 😎",w+"؟ دي انت علمتهالي، معناها "+learned[w],"تمام، "+w+" يعني "+learned[w]]));
       return;
     }
   }
   let math=tryMath(low);
   if(math){say(rude()?math+" يا خايب 😂":math);return;}
-  if(has(low,["هزار تقيل","اتريق عليا","روست"])){
-    say(rude()?roast():"انا في الوضع المحترم، قول وضع قليل الادب الاول 😄");return;
-  }
+  if(has(low,["هزار تقيل","اتريق عليا","روست"])){say(rude()?roast():"انا في الوضع المحترم، قول وضع قليل الادب الاول 😄");return;}
   if(has(low,["نكتة","نكته","ضحكني"])){say(pick(jokes));return;}
-  if(has(low,["عامل ايه","اخبارك","ازيك"])){
-    say(rude()?"تمام يا فاشل، انت عامل ايه؟ 😂":"زي الفل يا "+(memory.name||"صاحبي")+"، انت عامل ايه؟");return;
-  }
-  if(has(low,["اهلا","سلام"])||low==="hi"||low==="hello"){
-    say(rude()?"اهلا يا معفن 😂":"اهلا اهلا يا "+(memory.name||"برنس")+"، منور");return;
-  }
+  if(has(low,["عامل ايه","اخبارك","ازيك"])){say(rude()?"تمام يا فاشل، انت عامل ايه؟ 😂":"زي الفل يا "+(memory.name||"صاحبي")+"، انت عامل ايه؟");return;}
+  if(has(low,["اهلا","سلام"])||low==="hi"||low==="hello"){say(rude()?"اهلا يا معفن 😂":"اهلا اهلا يا "+(memory.name||"برنس")+"، منور");return;}
   if(has(low,["جامد"])){say("انت اللي جامد يا وحش 💪");return;}
   if(has(low,["قشطة"])){say("قشطة عليك يا معلم 😎");return;}
   if(has(low,["يلا"])){say("يلا بينا، على فين؟");return;}
@@ -706,27 +539,17 @@ function reply(t){
     let words=low.split(/\s+/),out=[],found=false;
     for(let w of words){
       let clean=w.replace(/[^a-z]/g,'');
-      if(enAr[clean]){out.push(enAr[clean]);found=true;}
-      else out.push(w);
+      if(enAr[clean]){out.push(enAr[clean]);found=true;}else out.push(w);
     }
     if(found){say("الترجمة: "+out.join(" "));return;}
   }
   let cw=contentWords(low);
   let subject=cw.length?cw.slice(0,3).join(" "):t;
   if(low.includes("؟")||/^(ليه|ازاي|فين|امتى|مين|ايه|هل)/.test(low)){
-    say(pick([
-      "انت بتسأل عن "+subject+"، قولي تفاصيل اكتر وانا اجاوبك على قد ما اعرف",
-      "سؤالك عن "+subject+"، قصدك ايه بالظبط؟",
-      "فاهم انك عايز تعرف عن "+subject+"، كمل كلامك وانا معاك"
-    ]));
+    say(pick(["انت بتسأل عن "+subject+"، قولي تفاصيل اكتر وانا اجاوبك","سؤالك عن "+subject+"، قصدك ايه بالظبط؟","فاهم انك عايز تعرف عن "+subject+"، كمل كلامك وانا معاك"]));
     return;
   }
-  say(pick([
-    "فاهمك، انت بتتكلم عن "+subject+". كمل، انا سامعك",
-    "تمام، موضوع "+subject+" ده شاغلك ليه؟",
-    "وصلت، "+subject+". وبعدين حصل ايه؟",
-    "حلو، احكيلي اكتر عن "+subject
-  ]));
+  say(pick(["فاهمك، انت بتتكلم عن "+subject+". كمل، انا سامعك","تمام، موضوع "+subject+" ده شاغلك ليه؟","وصلت، "+subject+". وبعدين حصل ايه؟","حلو، احكيلي اكتر عن "+subject]));
 }
 </script>
 </body></html>
