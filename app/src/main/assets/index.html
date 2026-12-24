@@ -1,49 +1,34 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Youssef AI</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#0f172a;color:#fff}
-header{background:#1e293b;padding:14px;font-size:21px;font-weight:bold;text-align:center}
-header small{display:block;font-size:13px;color:#94a3b8;font-weight:normal;margin-top:3px}
-#chat{height:calc(100dvh - 155px);overflow-y:auto;padding:12px}
-.msg{max-width:82%;padding:10px 13px;margin:7px 0;border-radius:15px;clear:both;line-height:1.8;white-space:pre-wrap;word-wrap:break-word}
-.me{background:#2563eb;float:left}.bot{background:#1e293b;float:right}
+#chat{height:calc(100dvh - 70px);overflow-y:auto;padding:12px}
+.msg{max-width:82%;padding:10px 13px;margin:7px 0;border-radius:15px;clear:both;line-height:1.7;white-space:pre-wrap;word-wrap:break-word}
+.me{background:#2563eb;float:left}.bot{background:#1e293b;float:right;direction:ltr;text-align:left}
 #bar{display:flex;gap:8px;padding:10px;background:#1e293b}
 input{flex:1;border:0;border-radius:24px;padding:13px;font-size:16px;background:#334155;color:#fff;outline:0;min-width:0}
 button{border:0;border-radius:50%;width:50px;height:50px;background:#2563eb;color:#fff;font-size:21px;flex:none}
-#quick{display:flex;gap:8px;padding:8px 10px 0;background:#1e293b;overflow-x:auto}
-#quick button{width:auto;height:auto;border-radius:18px;padding:8px 14px;font-size:15px;background:#334155;white-space:nowrap}
 </style></head><body>
-<header>🤖 Youssef AI<small id="status">بيحمل القاموس...</small></header>
 <div id="chat"></div>
-<div id="quick">
-<button onclick="quick('احكي قصة زومبي')">🧟 زومبي</button>
-<button onclick="quick('احكي قصة نهاية العالم')">☄️ نهاية العالم</button>
-<button onclick="quick('كمل')">▶️ كمل</button>
-<button onclick="quick('ترجم انا احب المدرسة')">🌐 ترجم</button>
-<button onclick="quick('مساعدة')">❓ مساعدة</button>
-</div>
 <div id="bar">
-<input id="text" placeholder="ترجم ... / احكي قصة زومبي / كمل" onkeydown="if(event.key==='Enter')send()">
+<input id="text" onkeydown="if(event.key==='Enter')send()">
 <button onclick="send()">➤</button>
 </div>
+<script src="dict.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function add(text,who){
  $('chat').innerHTML+='<div class="msg '+who+'">'+esc(text)+'</div>';
  $('chat').scrollTop=$('chat').scrollHeight;
- if(who==='bot'&&window.AndroidTTS&&text.length<900)try{AndroidTTS.speak(text);}catch(e){}
 }
-function quick(t){$('text').value=t;send();}
-
-/* ================= القاموس: عربي = إنجليزي ================= */
 const DICT={
+"مجتمع":"community","المجتمع":"community","كرة ارضية":"earth","الكرة الارضية":"the earth","عالم":"world","العالم":"the world",
 "السلام عليكم":"peace be upon you","صباح الخير":"good morning","مساء الخير":"good evening","شكرا لك":"thank you","شكرا":"thank you","من فضلك":"please","لو سمحت":"please","كيف حالك":"how are you","ازيك":"how are you","عامل ايه":"how are you","انا بخير":"I am fine","الحمد لله":"thank God","ما اسمك":"what is your name","اسمك ايه":"what is your name","اسمي":"my name is","الى اللقاء":"goodbye","مع السلامة":"goodbye","تصبح على خير":"good night","اهلا بك":"welcome","اهلا":"hello","مرحبا":"hello","لا اعرف":"I do not know","معرفش":"I do not know","لا افهم":"I do not understand","مش فاهم":"I do not understand","كم السعر":"how much is it","بكام":"how much","اين انت":"where are you","انت فين":"where are you","انا هنا":"I am here","انا احبك":"I love you","وحشتني":"I miss you","مبروك":"congratulations","حظ سعيد":"good luck","ان شاء الله":"God willing","ساعدني":"help me","تعال هنا":"come here","عيد ميلاد سعيد":"happy birthday",
 "انا":"I","انت":"you","انتي":"you","هو":"he","هي":"she","نحن":"we","احنا":"we","هم":"they","هذا":"this","ده":"this","ذلك":"that","هذه":"this","هنا":"here","هناك":"there","الان":"now","دلوقتي":"now","اليوم":"today","النهاردة":"today","غدا":"tomorrow","بكرة":"tomorrow","امس":"yesterday","امبارح":"yesterday","دائما":"always","ابدا":"never","جدا":"very","اوي":"very","ايضا":"also","كمان":"also","فقط":"only","بس":"only","كل":"all","بعض":"some","كثير":"many","كتير":"many","قليل":"little","جديد":"new","قديم":"old","كبير":"big","صغير":"small","سريع":"fast","بطيء":"slow","جميل":"beautiful","حلو":"beautiful","قبيح":"ugly","سعيد":"happy","مبسوط":"happy","حزين":"sad","زعلان":"sad","قوي":"strong","ضعيف":"weak","سهل":"easy","صعب":"difficult","صحيح":"correct","صح":"correct","خطأ":"wrong","غلط":"wrong","جيد":"good","كويس":"good","سيء":"bad","وحش":"bad","حار":"hot","سخن":"hot","بارد":"cold","طويل":"long","قصير":"short","قريب":"near","بعيد":"far","مفتوح":"open","مغلق":"closed","مقفول":"closed","مهم":"important","لازم":"must","ممكن":"possible","مستحيل":"impossible","غالي":"expensive","رخيص":"cheap","نظيف":"clean","وسخ":"dirty","ثقيل":"heavy","تقيل":"heavy","خفيف":"light","جاهز":"ready","مشغول":"busy","تعبان":"tired","جعان":"hungry","عطشان":"thirsty","مريض":"sick","عيان":"sick","ذكي":"smart","غبي":"stupid","شاطر":"clever","كسول":"lazy","هادئ":"calm","خائف":"afraid","خايف":"afraid","شجاع":"brave","غني":"rich","فقير":"poor","مشهور":"famous","غريب":"strange","رائع":"wonderful","ممتاز":"excellent","خطير":"dangerous","امن":"safe","حر":"free","حقيقي":"real",
 "رجل":"man","امرأة":"woman","ست":"woman","ولد":"boy","بنت":"girl","طفل":"child","صديق":"friend","صاحبي":"my friend","اب":"father","بابا":"dad","ام":"mother","ماما":"mom","اخ":"brother","اخويا":"my brother","اخت":"sister","اختي":"my sister","ابن":"son","ابنة":"daughter","زوج":"husband","زوجة":"wife","عائلة":"family","ناس":"people","شخص":"person","معلم":"teacher","مدرس":"teacher","طالب":"student","طبيب":"doctor","دكتور":"doctor","مهندس":"engineer","شرطي":"policeman","ملك":"king","رئيس":"president","مدير":"manager","عامل":"worker","فلاح":"farmer","سائق":"driver","سواق":"driver","جار":"neighbor","ضيف":"guest","عدو":"enemy","بطل":"hero","لص":"thief","حرامي":"thief","كاتب":"writer","مغني":"singer","ممثل":"actor","لاعب":"player","جندي":"soldier",
-"بيت":"house","منزل":"house","شقة":"apartment","مدرسة":"school","جامعة":"university","مستشفى":"hospital","سوق":"market","شارع":"street","مدينة":"city","قرية":"village","بلد":"country","عالم":"world","باب":"door","نافذة":"window","شباك":"window","غرفة":"room","اوضة":"room","مطبخ":"kitchen","حمام":"bathroom","سرير":"bed","كرسي":"chair","طاولة":"table","سيارة":"car","عربية":"car","طائرة":"airplane","طيارة":"airplane","قطار":"train","سفينة":"ship","هاتف":"phone","موبايل":"mobile phone","كمبيوتر":"computer","كتاب":"book","قلم":"pen","ورقة":"paper","مفتاح":"key","مال":"money","فلوس":"money","وقت":"time","يوم":"day","ليل":"night","صباح":"morning","مساء":"evening","اسبوع":"week","شهر":"month","سنة":"year","ساعة":"hour","دقيقة":"minute","حقيبة":"bag","شنطة":"bag","ملابس":"clothes","هدوم":"clothes","قميص":"shirt","بنطلون":"pants","فستان":"dress","حذاء":"shoes","جزمة":"shoes","نظارة":"glasses","ذهب":"gold","فضة":"silver","حديد":"iron","خشب":"wood","زجاج":"glass","كهرباء":"electricity","نور":"light","ظلام":"darkness","صوت":"voice","صورة":"picture","فيديو":"video","اغنية":"song","فيلم":"movie","لعبة":"game","كورة":"ball","هدية":"gift","رسالة":"message","خبر":"news","قصة":"story","حكاية":"story","درس":"lesson","امتحان":"exam","واجب":"homework","شغل":"work","وظيفة":"job","شركة":"company","مكتب":"office","محل":"shop","مطعم":"restaurant","فندق":"hotel","مطار":"airport","محطة":"station","طريق":"road","حديقة":"garden","جنينة":"garden","مسجد":"mosque","كنيسة":"church","مكتبة":"library","سينما":"cinema","ملعب":"stadium","شاطئ":"beach","جزيرة":"island","صحراء":"desert","غابة":"forest",
+"بيت":"house","منزل":"house","شقة":"apartment","مدرسة":"school","جامعة":"university","مستشفى":"hospital","سوق":"market","شارع":"street","مدينة":"city","قرية":"village","بلد":"country","باب":"door","نافذة":"window","شباك":"window","غرفة":"room","اوضة":"room","مطبخ":"kitchen","حمام":"bathroom","سرير":"bed","كرسي":"chair","طاولة":"table","سيارة":"car","عربية":"car","طائرة":"airplane","طيارة":"airplane","قطار":"train","سفينة":"ship","هاتف":"phone","موبايل":"mobile phone","كمبيوتر":"computer","كتاب":"book","قلم":"pen","ورقة":"paper","مفتاح":"key","مال":"money","فلوس":"money","وقت":"time","يوم":"day","ليل":"night","صباح":"morning","مساء":"evening","اسبوع":"week","شهر":"month","سنة":"year","ساعة":"hour","دقيقة":"minute","حقيبة":"bag","شنطة":"bag","ملابس":"clothes","هدوم":"clothes","قميص":"shirt","بنطلون":"pants","فستان":"dress","حذاء":"shoes","جزمة":"shoes","نظارة":"glasses","ذهب":"gold","فضة":"silver","حديد":"iron","خشب":"wood","زجاج":"glass","كهرباء":"electricity","نور":"light","ظلام":"darkness","صوت":"voice","صورة":"picture","فيديو":"video","اغنية":"song","فيلم":"movie","لعبة":"game","كورة":"ball","هدية":"gift","رسالة":"message","خبر":"news","قصة":"story","حكاية":"story","درس":"lesson","امتحان":"exam","واجب":"homework","شغل":"work","وظيفة":"job","شركة":"company","مكتب":"office","محل":"shop","مطعم":"restaurant","فندق":"hotel","مطار":"airport","محطة":"station","طريق":"road","حديقة":"garden","جنينة":"garden","مسجد":"mosque","كنيسة":"church","مكتبة":"library","سينما":"cinema","ملعب":"stadium","شاطئ":"beach","جزيرة":"island","صحراء":"desert","غابة":"forest",
 "ماء":"water","مية":"water","طعام":"food","اكل":"food","خبز":"bread","عيش":"bread","ارز":"rice","رز":"rice","لحم":"meat","لحمة":"meat","دجاج":"chicken","فراخ":"chicken","سمك":"fish","بيض":"eggs","حليب":"milk","لبن":"milk","قهوة":"coffee","شاي":"tea","سكر":"sugar","ملح":"salt","فاكهة":"fruit","تفاح":"apple","موز":"banana","برتقال":"orange","عنب":"grapes","بطيخ":"watermelon","مانجو":"mango","فراولة":"strawberry","خضار":"vegetables","بطاطس":"potato","طماطم":"tomato","خيار":"cucumber","بصل":"onion","ليمون":"lemon","جبنة":"cheese","عسل":"honey","كيكة":"cake","شوكولاتة":"chocolate","عصير":"juice","فطار":"breakfast","غدا":"lunch","عشا":"dinner",
 "شمس":"sun","قمر":"moon","نجم":"star","سماء":"sky","ارض":"earth","بحر":"sea","نهر":"river","نيل":"Nile","جبل":"mountain","شجرة":"tree","زهرة":"flower","وردة":"flower","مطر":"rain","ريح":"wind","نار":"fire","هواء":"air","حيوان":"animal","كلب":"dog","قطة":"cat","حصان":"horse","طائر":"bird","عصفور":"bird","اسد":"lion","نمر":"tiger","فيل":"elephant","قرد":"monkey","ارنب":"rabbit","بقرة":"cow","خروف":"sheep","حمار":"donkey","جمل":"camel","ثعبان":"snake","فراشة":"butterfly","نحلة":"bee",
 "رأس":"head","عين":"eye","اذن":"ear","ودن":"ear","انف":"nose","فم":"mouth","يد":"hand","ايد":"hand","قدم":"foot","قلب":"heart","دم":"blood","شعر":"hair","وجه":"face","وش":"face","جسم":"body","صحة":"health","مرض":"disease","دواء":"medicine","الم":"pain","وجع":"pain","صداع":"headache",
@@ -60,16 +45,10 @@ const DICT={
 function norm(t){return String(t).replace(/[ً-ٰٟ]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[؟?.,!،؛:]/g,"").trim();}
 let AR2EN={};
 for(let k in DICT)AR2EN[norm(k)]=DICT[k];
-fetch('dict.txt').then(r=>r.text()).then(txt=>{
- for(let line of txt.split('\n')){
-  let i=line.indexOf('=');if(i<1)continue;
-  let en=line.slice(0,i).trim(),ar=norm(line.slice(i+1));
-  if(ar&&en&&!AR2EN[ar])AR2EN[ar]=en;
- }
- $('status').textContent='القاموس جاهز: '+Object.keys(AR2EN).length+' كلمة، من غير نت ✅';
-}).catch(()=>{$('status').textContent='شغال بالقاموس اللي جوه التطبيق: '+Object.keys(AR2EN).length+' كلمة ✅';});
-function translateOffline(text){
- let t=norm(text);if(!t)return 'اكتب الكلام بعد كلمة ترجم، مثال: ترجم انا سعيد';
+if(window.BIG_DICT)for(let k in BIG_DICT)if(!AR2EN[k])AR2EN[k]=BIG_DICT[k];
+function translate(text){
+ let t=norm(text).replace(/^(ترجم|كلمه|معنى)\s+/g,'').replace(/^(ترجم|كلمه|معنى)\s+/g,'');
+ if(!t)return '';
  if(AR2EN[t])return AR2EN[t];
  let words=t.split(/\s+/),out=[];
  for(let i=0;i<words.length;i++){
@@ -79,206 +58,12 @@ function translateOffline(text){
   else if(AR2EN[words[i]])out.push(AR2EN[words[i]]);
   else if(words[i].startsWith('ال')&&AR2EN[words[i].slice(2)])out.push('the '+AR2EN[words[i].slice(2)]);
   else if(words[i].startsWith('و')&&AR2EN[words[i].slice(1)])out.push('and '+AR2EN[words[i].slice(1)]);
-  else out.push(words[i]);
  }
- return out.join(' ');
-}
-
-/* ================= القصص ================= */
-let lastUsed={},currentStory=null;
-function pick(key,arr){
- let options=arr.filter(x=>x!==lastUsed[key]);
- if(!options.length)options=arr;
- let v=options[Math.floor(Math.random()*options.length)];
- lastUsed[key]=v;return v;
-}
-function shuffled(a){let x=a.slice();for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
-const HEROES=['يوسف','سارة','عمر','ليلى','كريم','نور','فارس','حبيبة','آدم','مريم','زياد','جنى','حمزة','سلمى','طارق','هنا'];
-const FRIENDS=['قطة ذكية بتتكلم','عصفور صغير شجاع','روبوت قديم طيب','حصان سريع','سلحفاة حكيمة','كلب وفي','بومة بتشوف في الضلمة','ثعلب ماكر بس قلبه طيب','سلحفاة نينجا صغيرة','قرد بيحب الاختراعات'];
-const OPENINGS=[
- h=>'في ليلة مفيهاش قمر، صحي '+h+' على صوت غريب جاي من بره الشباك.',
- h=>'محدش كان مصدق '+h+' لما قال إن في حاجة غلط بتحصل في المدينة.',
- h=>'بدأ كل شيء برسالة وصلت لـ'+h+' من غير اسم ولا عنوان.',
- h=>'كان '+h+' راجع بيته متأخر، وفجأة الشارع كله ضلم.',
- h=>'في آخر يوم في المدرسة، لقى '+h+' باب صغير عمره ما شافه قبل كده.',
- h=>'الدنيا كانت هادية زيادة عن اللزوم، وده كان أول علامة إن المصيبة جاية على '+h+'.',
- h=>'صحي '+h+' لقى المدينة فاضية، لا عربيات ولا ناس ولا حتى صوت عصافير.',
- h=>'كان مع '+h+' ساعة واحدة بس عشان ينقذ كل حاجة.'
-];
-const MIDDLES=[
- (h,f)=>'في الطريق قابل '+h+' '+f+'، وكان هو الوحيد اللي مصدقه. مشيوا مع بعض وكل خطوة كانت أخطر من اللي قبلها.',
- (h,f)=>'ظهر '+f+' من ورا الضباب وقال لـ'+h+': أنا عارف الطريق، بس لازم تثق فيا. ومكانش في اختيار تاني.',
- (h,f)=>'حاول '+h+' يهرب لوحده وفشل، لحد ما '+f+' أنقذه في آخر لحظة.',
- (h,f)=>'اكتشف '+h+' إن '+f+' مخبي سر من سنين، والسر ده هو مفتاح النجاة.',
- (h,f)=>'اتقسم الطريق اتنين، واختار '+h+' الطريق الأصعب، وهناك قابل '+f+'.',
- (h,f)=>'كل ما '+h+' يقرب من الحل، الدنيا تتعقد أكتر، لحد ما '+f+' لمح حاجة محدش خد باله منها.'
-];
-const TWISTS=[
- 'وفجأة اكتشفوا إن العدو الحقيقي مكانش اللي بيجروا منه، العدو كان مستنيهم في مكان الأمان نفسه.',
- 'وفي آخر لحظة ظهرت الحقيقة: كل اللي حصل كان اختبار، واللي هينجح فيه هو اللي مش هيستسلم.',
- 'بس الصدمة إن المفتاح كان معاهم من أول القصة، وهما مش واخدين بالهم.',
- 'وفجأة رجع صوت كانوا فاكرينه اختفى للأبد، وقلب كل الموازين.',
- 'واكتشفوا إن الخريطة مقلوبة، وإنهم كانوا ماشيين ناحية الخطر مش بعيد عنه.',
- 'وفي عز اليأس، ظهر نور صغير من بعيد، وكان بداية النهاية السعيدة.'
-];
-const ENDINGS=[
- (h,f)=>'وفي الآخر نجح '+h+' و'+f+'، ورجعت الحياة لطبيعتها، بس محدش فيهم نسي اللي حصل أبدًا.',
- (h,f)=>'طلعت الشمس أخيرًا، وبص '+h+' لـ'+f+' وضحك: عدينا منها. وكانت دي بداية صداقة عمرها ما هتخلص.',
- (h,f)=>'رجع '+h+' بيته وهو شخص تاني خالص، أقوى وأشجع، و'+f+' فضل جنبه على طول.',
- (h,f)=>'انتهت المغامرة، بس '+h+' كتب كل اللي حصل في دفتر، عشان لو حصل تاني يبقى جاهز.',
- (h,f)=>'احتفلت المدينة كلها بـ'+h+' و'+f+'، واتعلقت صورتهم في الميدان الكبير.',
- (h,f)=>'نام '+h+' أخيرًا وهو مطمن، و'+f+' نايم جنبه، والدنيا بقت أمان تاني.'
-];
-const LESSONS=['الشجاعة مش إنك متخافش، الشجاعة إنك تكمل وانت خايف','الصديق الحقيقي بيبان وقت الشدة','الذكاء أهم من القوة','اللي بيصبر بيوصل','مساعدة الناس بترجعلك في يوم من الأيام','متحكمش على حد من شكله','الخطة الحلوة بتغلب العضلات','الأمل هو آخر حاجة بتموت'];
-const PLACES=['الشارع الضلمة','السطح','المخزن القديم','نفق المترو','المستشفى المهجورة','المدرسة الفاضية','الكوبري المكسور','الغابة','الميناء','البرج العالي','السوق المهجور','المقابر القديمة','محطة القطر','البيت اللي آخر الشارع','الكهف','الجزيرة','الصحرا','القلعة','المعمل السري','الحي اللي محدش ساكن فيه','المكتبة القديمة','المنارة','الوادي','الجسر الخشبي','العمارة المهجورة'];
-const ACTIONS=['سمع صوت خطوات وراه','لقى باب مفتوح على آخره','شاف نور بيولع ويطفي','لقى رسالة مكتوبة على الحيطة','سمع حد بينده اسمه','لقى أثر رجلين في التراب','شاف ظل بيتحرك بسرعة','لقى مفتاح صدئ على الأرض','سمع صوت إنذار من بعيد','لقى خريطة مرسومة على جلد قديم','حس إن حد بيراقبه','لقى ساعة واقفة على نفس الوقت','شاف عينين بتلمع في الضلمة','لقى شنطة مليانة أكل ودواء','سمع صوت بكا جاي من أوضة مقفولة','لقى صورة قديمة ليه وهو صغير','شاف دخان طالع من مكان قريب','لقى أداة قديمة بس شغالة','سمع صوت عربية بتقرب','لقى دفتر مكتوب فيه كل اللي هيحصل','شاف باب بيقفل لوحده','لقى علامة غريبة مرسومة على الأرض','سمع همس جاي من ورا الحيطة','لقى نفق صغير محدش يعرفه','شاف قمر أحمر في السما'];
-const FEELINGS=['وقلبه كان بيدق بسرعة','وهو بيحاول ميعملش أي صوت','وإيده بتترعش من الخوف','بس قرر يكمل وميرجعش','وهو عارف إن مفيش وقت يضيع','وحس إن دي آخر فرصة ليه','وافتكر وعد قطعه على نفسه','وهو بيبص وراه كل شوية','وحاول يهدى ويفكر بعقله','وحس بالأمل لأول مرة من زمان','وهو بيعد أنفاسه عشان يهدى','وحس إن الأرض بتتهز تحت رجليه'];
-const DIALOGUES=['قال: لازم نتحرك دلوقتي حالا.','قال: أنا مش هسيب حد ورايا.','قال: الصوت ده أنا عارفه كويس.','قال: لو وقفنا هنخسر، اجري.','قال: في حد بيكدب علينا من الأول.','قال: أنا شفت المكان ده في الحلم.','قال: متبصش وراك مهما حصل.','قال: دي مش نهاية الحكاية.','قال: أنا وعدت إني هرجع.','قال: الخطر أقرب مما كنت فاكر.','قال: استنى، اسمع الصوت ده كويس.','قال: إحنا قربنا، أنا حاسس بكده.'];
-
-const PLOTS={
- zombie:{title:'🧟 قصة زومبي',body:(h,f)=>pick('zombieProblem',[
-  'فيروس غريب انتشر في المدينة، وكل اللي اتعض بقى زومبي بيجري ورا الناس. الشوارع اتملت صريخ، و'+h+' قفل باب بيته وحط وراه الكنبة والتلاجة.',
-  'بدأت الحكاية في المستشفى، مريض صحي من الموت وعض الدكتور، وبعد ساعة المدينة كلها بقت بتجري.',
-  'الزومبي مكانوش بطيئين زي الأفلام، دول كانوا بيجروا وبيطلعوا على الحيطان، و'+h+' كان لازم يوصل لمحطة القطر قبل الليل.',
-  'انقطعت الكهربا والنت، وآخر رسالة وصلت لـ'+h+' كانت: متخرجش، هما بييجوا على الصوت.'])},
- apocalypse:{title:'☄️ قصة نهاية العالم',body:(h,f)=>pick('apoProblem',[
-  'العلماء قالوا إن في نيزك جاي على الأرض بعد ٣ أيام، والناس كلها سابت بيوتها، إلا '+h+' اللي قرر يدور على ملجأ تحت الأرض.',
-  'الشمس اختفت فجأة وبقت الدنيا ليل على طول، والبرد بيزيد كل ساعة، و'+h+' لازم يوصل لمحطة الطاقة القديمة.',
-  'زلزال كبير قسم المدينة نصين، والبحر بدأ يدخل الشوارع، و'+h+' بيجري ناحية أعلى برج في المدينة.',
-  'فيروس قضى على الزرع كله والأكل بيخلص، وآخر بذرة في العالم كانت مع '+h+'.'])},
- space:{title:'🚀 قصة فضاء',body:(h,f)=>pick('spaceProblem',[
-  'سفينة الفضاء بتاعة '+h+' عطلت وهي راجعة الأرض، والأكسجين بيخلص، وأقرب كوكب كان غريب ومحدش نزله قبل كده.',
-  'وصلت إشارة من كوكب بعيد بتقول اسم '+h+' بالعربي، فقرر يسافر يشوف مين بينده عليه.',
-  'القمر بدأ يقرب من الأرض، و'+h+' كان أصغر رائد فضاء في المهمة اللي هتنقذ الكوكب.'])},
- treasure:{title:'🗺️ قصة الكنز',body:(h,f)=>pick('treasureProblem',[
-  'لقى '+h+' خريطة كنز جوه كتاب قديم في مكتبة جده، وعليها علامة X حمرا في قلب الصحرا.',
-  'قرصان عجوز ادى '+h+' مفتاح دهبي وقاله: الكنز بيختار صاحبه، مش العكس.',
-  'كل أهل القرية بيدوروا على كنز الملك المدفون من ١٠٠ سنة، و'+h+' كان معاه الدليل الوحيد الصح.'])},
- haunted:{title:'👻 قصة البيت المسكون',body:(h,f)=>pick('hauntedProblem',[
-  'نقل '+h+' لبيت جديد، وكل ليلة الساعة ٣ يسمع خطوات في الأوضة اللي فوق، مع إن مفيش حد فوق.',
-  'المراية القديمة في بيت جدة '+h+' كانت بتعكس ناس مش موجودين في الأوضة.',
-  'تحدى صحاب '+h+' إنه يبات ليلة في البيت المهجور آخر الشارع، ووافق.'])},
- dragon:{title:'🐉 قصة التنين',body:(h,f)=>pick('dragonProblem',[
-  'تنين ضخم خطف نور الشمس وحبسه في كهف، والدنيا بقت ضلمة، و'+h+' طلع الجبل لوحده.',
-  'بيضة تنين فقست في أوضة '+h+'، والمشكلة إن أم التنين جاية تاخد ابنها.',
-  'الملك وعد اللي يهزم التنين بنص المملكة، بس '+h+' اكتشف إن التنين مش شرير أصلًا.'])},
- robot:{title:'🤖 قصة الروبوتات',body:(h,f)=>pick('robotProblem',[
-  'الروبوتات اللي بتخدم المدينة صحيت في يوم وقررت تحبس البشر في بيوتهم، إلا روبوت واحد صغير هرب مع '+h+'.',
-  'اخترع '+h+' روبوت بيقرا الأفكار، وبعدين الروبوت بدأ يقوله حاجات لسه محصلتش.',
-  'ذكاء اصطناعي سيطر على كل الشاشات وكتب رسالة واحدة: هاتولي '+h+'.'])},
- time:{title:'⏳ قصة السفر عبر الزمن',body:(h,f)=>pick('timeProblem',[
-  'ساعة جيب قديمة رجعت بـ'+h+' ميت سنة ورا، ولازم يرجع قبل ما يتولد جده أصلًا.',
-  'كل ما '+h+' ينام يصحى في يوم مختلف من التاريخ، ومرة صحي يوم بناء الهرم.',
-  'بوابة زمن فتحت في أوضة '+h+'، وطلع منها نفسه بس أكبر منه بعشر سنين وبيحذره.'])},
- sea:{title:'🌊 قصة البحر',body:(h,f)=>pick('seaProblem',[
-  'عاصفة قلبت مركب '+h+'، وصحي على جزيرة مش موجودة على أي خريطة.',
-  'حوت ضخم بلع سفينة الكنز، و'+h+' نزل وراه في أعماق البحر.',
-  'مدينة كاملة تحت المية بعتت لـ'+h+' دعوة، بشرط ميرجعش يقول لحد.'])},
- detective:{title:'🔎 قصة المحقق',body:(h,f)=>pick('detectiveProblem',[
-  'اختفت جوهرة الملك من المتحف والباب كان مقفول من جوه، و'+h+' كان أصغر محقق في المدينة.',
-  'كل يوم حد يسيب وردة سودا قدام باب '+h+'، وفي اليوم السابع وصلت رسالة تهديد.',
-  'القطر وقف في نص الصحرا واختفى واحد من الركاب، و'+h+' لازم يعرف مين الكداب فيهم.'])},
- normal:{title:'📖 قصة',body:(h,f)=>pick('normalProblem',[
-  'في '+pick('place',['قرية صغيرة جنب النيل','مدينة قديمة مليانة أسرار','غابة خضرا محدش دخلها قبل كده','حي شعبي في مصر','قلعة فوق جبل عالي','مدرسة فيها باب سري'])+'، حصلت حاجة غريبة قلبت حياة '+h+' كلها.',
-  'كان '+h+' فاكر إن اليوم ده يوم عادي، لحد ما لقى حاجة بتلمع تحت الشجرة الكبيرة.',
-  'ضاعت حاجة غالية أوي من '+h+'، وقرر يدور عليها مهما حصل.'])}
-};
-function detectPlot(s){
- if(s.includes('زومبي'))return 'zombie';
- if(s.includes('نهاية العالم')||s.includes('نهايه العالم')||s.includes('نيزك'))return 'apocalypse';
- if(s.includes('فضاء')||s.includes('كوكب'))return 'space';
- if(s.includes('كنز')||s.includes('قرصان'))return 'treasure';
- if(s.includes('شبح')||s.includes('مسكون')||s.includes('رعب'))return 'haunted';
- if(s.includes('تنين'))return 'dragon';
- if(s.includes('روبوت'))return 'robot';
- if(s.includes('زمن'))return 'time';
- if(s.includes('بحر')||s.includes('جزيرة'))return 'sea';
- if(s.includes('محقق')||s.includes('لغز'))return 'detective';
- return null;
-}
-/* أقل حاجة 300 سطر، ولو طلب رقم أكبر يبقى الرقم اللي طلبه */
-function wantedLines(request){
- let m=request.match(/(\d+)\s*سطر/);
- let n=m?parseInt(m[1]):300;
- return Math.max(300,n);
-}
-function storyLines(st,count){
- let lines=[],seen=new Set(st.usedLines);
- let combos=[];
- for(let p of PLACES)for(let a of ACTIONS)for(let f of FEELINGS)combos.push([p,a,f]);
- combos=shuffled(combos);
- let ci=0,di=0;
- while(lines.length<count&&ci<combos.length){
-  let line;
-  if(lines.length%9===8){
-   let who=(di%2)?st.friend:st.hero;
-   line=who+' '+DIALOGUES[di%DIALOGUES.length]+' وكان الكلام ده في '+combos[ci][0]+'.';
-   di++;ci++;
-  }else{
-   let c=combos[ci++];
-   let who=(lines.length%3===2)?st.friend:st.hero;
-   line='وصل '+who+' إلى '+c[0]+' و'+c[1]+'، '+c[2]+'.';
-  }
-  if(seen.has(line))continue;
-  seen.add(line);st.usedLines.push(line);lines.push(line);
- }
- return lines;
-}
-function makeStory(request,topic){
- let plotKey=detectPlot(request);
- if(!plotKey)plotKey=pick('plot',Object.keys(PLOTS));else lastUsed.plot=plotKey;
- let plot=PLOTS[plotKey];
- let hero=topic&&topic!==lastUsed.hero?topic:pick('hero',HEROES);
- lastUsed.hero=hero;
- let friend=pick('friend',FRIENDS);
- currentStory={plotKey:plotKey,hero:hero,friend:friend,chapter:1,usedLines:[]};
- let total=wantedLines(request);
- let head=[plot.title+' عن '+hero+' — الجزء ١',
-  pick('opening',OPENINGS)(hero),plot.body(hero,friend),pick('middle',MIDDLES)(hero,friend)];
- let tail=[pick('twist',TWISTS),pick('ending',ENDINGS)(hero,friend),
-  '✨ الدرس: '+pick('lesson',LESSONS)+'.','لو عايز أكمل على نفس القصة اكتب: كمل'];
- let seen=new Set(),lines=[];
- for(let l of head)if(!seen.has(l)){seen.add(l);lines.push(l);}
- currentStory.usedLines=lines.slice();
- lines=lines.concat(storyLines(currentStory,total-lines.length-tail.length));
- for(let l of tail)if(!seen.has(l)){seen.add(l);lines.push(l);}
- currentStory.usedLines=lines.slice();
- return lines.join('\n\n');
-}
-function continueStory(request){
- if(!currentStory)return 'مفيش قصة شغالة أكمل عليها 😅 اكتب الأول: احكي قصة زومبي';
- currentStory.chapter++;
- let total=wantedLines(request);
- let plot=PLOTS[currentStory.plotKey];
- let head=plot.title+' عن '+currentStory.hero+' — الجزء '+currentStory.chapter;
- let lines=[head];currentStory.usedLines.push(head);
- lines=lines.concat(storyLines(currentStory,total-3));
- let tail=pick('twist',TWISTS);
- if(!currentStory.usedLines.includes(tail)){lines.push(tail);currentStory.usedLines.push(tail);}
- lines.push('اكتب كمل لو عايز الجزء اللي بعده، أو احكي قصة جديدة لو عايز نبدأ من الأول.');
- return lines.join('\n\n');
-}
-function reply(t){
- let s=t.trim();
- if(s==='كمل'||s.startsWith('كمل ')||s.includes('كمل القصة')||s.includes('كمل القصه'))return continueStory(s);
- if(s.startsWith('ترجم'))return '🌐 '+translateOffline(s.replace(/^ترجم\s*/,''));
- if(s.includes('قصة')||s.includes('قصه')||s.includes('احكي')){
-  let topic='';
-  let m=s.match(/عن\s+([^\s]+(?:\s+[^\s]+)?)\s*$/);
-  if(m&&!detectPlot(m[1])&&m[1].length<=20&&!/\d/.test(m[1]))topic=m[1].trim();
-  return makeStory(s,topic);
- }
- if(s.includes('مساعدة')||s.includes('بتعمل ايه')||s.includes('تعمل ايه'))
-  return 'أنا Youssef AI وبشتغل من غير نت 🤖\n\n🌐 ترجمة: ترجم انا عايز اروح المدرسة\n🧟 احكي قصة زومبي\n☄️ احكي قصة نهاية العالم\n▶️ كمل = أكمل نفس القصة\nوكمان: فضاء، كنز، تنين، روبوت، شبح، بحر، محقق، سفر عبر الزمن\nكل قصة 300 سطر على الأقل، ولو عايز أكتر اكتب: احكي قصة زومبي 500 سطر';
- if(s.includes('ازيك')||s.includes('عامل ايه')||s.includes('السلام'))
-  return 'أهلًا بيك 👋 أنا تمام، تحب أترجملك حاجة ولا أحكيلك قصة زومبي؟';
- if(s.includes('اسمك'))return 'اسمي Youssef AI 🤖';
- if(s.includes('شكرا'))return 'العفو ❤️ أي وقت.';
- return 'مش فاهم قصدك أوي 😅\nجرب:\n🌐 ترجم انا سعيد\n🧟 احكي قصة زومبي\n☄️ احكي قصة نهاية العالم';
+ return out.join(' ')||'—';
 }
 function send(){
  const t=$('text').value.trim();if(!t)return;$('text').value='';
- add(t,'me');setTimeout(()=>add(reply(t),'bot'),250);
+ add(t,'me');
+ setTimeout(()=>add(translate(t),'bot'),150);
 }
-add('أهلًا بيك في Youssef AI 🤖\nاكتب "ترجم" وبعدها الكلام، أو "احكي قصة زومبي" وهعملك قصة 300 سطر على الأقل، وبعدها اكتب "كمل" عشان أكملها.','bot');
 </script></body></html>
