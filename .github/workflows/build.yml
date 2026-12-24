@@ -5,6 +5,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Download dictionary
+        run: |
+          python3 - << 'PY'
+          import urllib.request, json, re, os
+          url = "https://kaikki.org/dictionary/Arabic/kaikki.org-dictionary-Arabic.jsonl"
+          print("downloading...")
+          data = urllib.request.urlopen(url).read().decode("utf-8", "ignore")
+          lines = []
+          seen = set()
+          for line in data.splitlines():
+              try:
+                  e = json.loads(line)
+              except:
+                  continue
+              word = e.get("word", "").strip()
+              if not word or word in seen:
+                  continue
+              if not re.fullmatch(r"[\u0600-\u06FF\s]+", word):
+                  continue
+              gloss = ""
+              for sense in e.get("senses", []):
+                  glosses = sense.get("glosses", [])
+                  if glosses:
+                      gloss = glosses[0]
+                      break
+              gloss = re.sub(r"\(.*?\)", "", gloss).strip()
+              gloss = gloss.replace("to ", "", 1) if gloss.startswith("to ") else gloss
+              if not gloss or len(gloss.split()) > 3:
+                  continue
+              if not re.fullmatch(r"[A-Za-z\s\-']+", gloss):
+                  continue
+              seen.add(word)
+              lines.append(gloss.lower() + "=" + word)
+          os.makedirs("app/src/main/assets", exist_ok=True)
+          with open("app/src/main/assets/dict.txt", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines))
+          print("dictionary words:", len(lines))
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,4 +54,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: YoussefAI-APK
-          path: app/build/outputs/apk/debug/app-debug.apkتتت٦
+          path: app/build/outputs/apk/debug/app-debug.apk
