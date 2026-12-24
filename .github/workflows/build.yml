@@ -21,7 +21,7 @@ jobs:
               ar, en = norm(ar), en.strip().lower()
               if not ar or not en:
                   return
-              if ar not in best or len(en) < len(best[ar]):
+              if ar not in best:
                   best[ar] = en
           for url in urls:
               print("downloading", url)
@@ -52,11 +52,11 @@ jobs:
                                   glosses.append(part)
                   if not glosses:
                       continue
-                  en = min(glosses, key=len)
+                  en = glosses[0]
                   for w in words:
                       if re.fullmatch(r"[\u0600-\u06FF\s]+", w):
                           add(w, en)
-          egyptian = {"ازيك":"how are you","ايه":"what","ليه":"why","فين":"where","امتى":"when","ازاي":"how","مين":"who","دلوقتي":"now","النهارده":"today","بكره":"tomorrow","امبارح":"yesterday","عايز":"want","اوي":"very","كمان":"also","بس":"only","فلوس":"money","عربيه":"car","كويس":"good","وحش":"bad","مبسوط":"happy","زعلان":"sad","تعبان":"tired","جعان":"hungry","عطشان":"thirsty","صاحبي":"my friend","ميه":"water","عيش":"bread","فراخ":"chicken","موبايل":"mobile phone","معلش":"sorry","ماشي":"okay","تعال":"come","روح":"go","بص":"look","استنى":"wait","خد":"take","هات":"bring","قول":"say","مجتمع":"community"}
+          egyptian = {"ازيك":"how are you","ايه":"what","ليه":"why","فين":"where","امتى":"when","ازاي":"how","مين":"who","دلوقتي":"now","النهارده":"today","بكره":"tomorrow","امبارح":"yesterday","عايز":"want","اوي":"very","كمان":"also","بس":"only","فلوس":"money","عربيه":"car","كويس":"good","وحش":"bad","مبسوط":"happy","زعلان":"sad","تعبان":"tired","جعان":"hungry","عطشان":"thirsty","صاحبي":"my friend","ميه":"water","عيش":"bread","فراخ":"chicken","موبايل":"mobile phone","معلش":"sorry","ماشي":"okay","تعال":"come","روح":"go","بص":"look","استنى":"wait","خد":"take","هات":"bring","قول":"say","مجتمع":"community","اقتصاد":"economy","استقلال":"independence","مفاوضات":"negotiations","حكومه":"government","سياسه":"politics","ثقافه":"culture","تعليم":"education","بيئه":"environment","تكنولوجيا":"technology","صناعه":"industry","زراعه":"agriculture","تجاره":"trade","استثمار":"investment","بطاله":"unemployment","تضخم":"inflation","ديمقراطيه":"democracy","عداله":"justice","جيش":"army","محكمه":"court","قانون":"law","دستور":"constitution","انتخابات":"elections","وزير":"minister","سفير":"ambassador","حدود":"borders","عاصمه":"capital","سكان":"population","مواطن":"citizen","لاجئ":"refugee","طاقه":"energy","نفط":"oil","غاز":"gas","انترنت":"internet","مناخ":"climate","تلوث":"pollution","علاج":"treatment","لقاح":"vaccine","بحث":"research","اكتشاف":"discovery","اختراع":"invention"}
           for ar, en in egyptian.items():
               best[norm(ar)] = en
           os.makedirs("app/src/main/assets", exist_ok=True)
