@@ -9,39 +9,60 @@ jobs:
         run: |
           python3 - << 'PY'
           import urllib.request, json, re, os
-          url = "https://kaikki.org/dictionary/Arabic/kaikki.org-dictionary-Arabic.jsonl"
-          print("downloading...")
-          data = urllib.request.urlopen(url).read().decode("utf-8", "ignore")
-          lines = []
-          seen = set()
-          for line in data.splitlines():
+          urls = [
+           "https://kaikki.org/dictionary/Arabic/kaikki.org-dictionary-Arabic.jsonl",
+           "https://kaikki.org/dictionary/Egyptian%20Arabic/kaikki.org-dictionary-Egyptian%20Arabic.jsonl"
+          ]
+          def norm(t):
+              t = re.sub(r"[\u064b-\u065f\u0670]", "", t)
+              return t.replace("إ","ا").replace("أ","ا").replace("آ","ا").replace("ة","ه").replace("ى","ي").strip()
+          best = {}
+          def add(ar, en):
+              ar, en = norm(ar), en.strip().lower()
+              if not ar or not en:
+                  return
+              if ar not in best or len(en) < len(best[ar]):
+                  best[ar] = en
+          for url in urls:
+              print("downloading", url)
               try:
-                  e = json.loads(line)
-              except:
+                  data = urllib.request.urlopen(url).read().decode("utf-8", "ignore")
+              except Exception as e:
+                  print("failed", e)
                   continue
-              word = e.get("word", "").strip()
-              if not word or word in seen:
-                  continue
-              if not re.fullmatch(r"[\u0600-\u06FF\s]+", word):
-                  continue
-              gloss = ""
-              for sense in e.get("senses", []):
-                  glosses = sense.get("glosses", [])
-                  if glosses:
-                      gloss = glosses[0]
-                      break
-              gloss = re.sub(r"\(.*?\)", "", gloss).strip()
-              gloss = gloss.replace("to ", "", 1) if gloss.startswith("to ") else gloss
-              if not gloss or len(gloss.split()) > 3:
-                  continue
-              if not re.fullmatch(r"[A-Za-z\s\-']+", gloss):
-                  continue
-              seen.add(word)
-              lines.append(gloss.lower() + "=" + word)
+              for line in data.splitlines():
+                  try:
+                      e = json.loads(line)
+                  except:
+                      continue
+                  words = [e.get("word", "").strip()]
+                  for f in e.get("forms", []):
+                      w = (f.get("form") or "").strip()
+                      if w:
+                          words.append(w)
+                  glosses = []
+                  for sense in e.get("senses", []):
+                      for g in sense.get("glosses", []):
+                          g = re.sub(r"\(.*?\)", "", g).strip().strip(".")
+                          if g.lower().startswith("to "):
+                              g = g[3:]
+                          for part in re.split(r"[;,/]", g):
+                              part = part.strip()
+                              if part and len(part.split()) <= 4 and re.fullmatch(r"[A-Za-z\s\-']+", part):
+                                  glosses.append(part)
+                  if not glosses:
+                      continue
+                  en = min(glosses, key=len)
+                  for w in words:
+                      if re.fullmatch(r"[\u0600-\u06FF\s]+", w):
+                          add(w, en)
+          egyptian = {"ازيك":"how are you","ايه":"what","ليه":"why","فين":"where","امتى":"when","ازاي":"how","مين":"who","دلوقتي":"now","النهارده":"today","بكره":"tomorrow","امبارح":"yesterday","عايز":"want","اوي":"very","كمان":"also","بس":"only","فلوس":"money","عربيه":"car","كويس":"good","وحش":"bad","مبسوط":"happy","زعلان":"sad","تعبان":"tired","جعان":"hungry","عطشان":"thirsty","صاحبي":"my friend","ميه":"water","عيش":"bread","فراخ":"chicken","موبايل":"mobile phone","معلش":"sorry","ماشي":"okay","تعال":"come","روح":"go","بص":"look","استنى":"wait","خد":"take","هات":"bring","قول":"say","مجتمع":"community"}
+          for ar, en in egyptian.items():
+              best[norm(ar)] = en
           os.makedirs("app/src/main/assets", exist_ok=True)
-          with open("app/src/main/assets/dict.txt", "w", encoding="utf-8") as f:
-              f.write("\n".join(lines))
-          print("dictionary words:", len(lines))
+          with open("app/src/main/assets/dict.js", "w", encoding="utf-8") as f:
+              f.write("window.BIG_DICT=" + json.dumps(best, ensure_ascii=False) + ";")
+          print("dictionary words:", len(best))
           PY
       - uses: actions/setup-java@v4
         with:
