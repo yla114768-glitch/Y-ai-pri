@@ -9,9 +9,11 @@
 #bar{display:flex;gap:8px;padding:10px;background:#1e293b}
 input{flex:1;border:0;border-radius:24px;padding:13px;font-size:16px;background:#334155;color:#fff;outline:0;min-width:0}
 button{border:0;border-radius:50%;width:50px;height:50px;background:#2563eb;color:#fff;font-size:21px;flex:none}
+#toggle{width:auto;border-radius:24px;padding:0 14px;font-size:14px}
 </style></head><body>
 <div id="chat"></div>
 <div id="bar">
+<button id="toggle" onclick="toggleMode()">عربي ← إنجليزي</button>
 <input id="text" onkeydown="if(event.key==='Enter')send()">
 <button onclick="send()">➤</button>
 </div>
@@ -47,7 +49,29 @@ function norm(t){return String(t).replace(/[ً-ٰٟ]/g,"").replace(/[إأآ]/g,"
 let AR2EN={};
 for(let k in DICT)AR2EN[norm(k)]=DICT[k];
 if(window.BIG_DICT)for(let k in BIG_DICT)if(!AR2EN[k])AR2EN[k]=BIG_DICT[k];
+let EN2AR={};
+for(let k in AR2EN){let en=String(AR2EN[k]).toLowerCase().trim();if(en&&!EN2AR[en])EN2AR[en]=k;}
+let mode='ar';
+function toggleMode(){
+ mode=mode==='ar'?'en':'ar';
+ $('toggle').textContent=mode==='ar'?'عربي ← إنجليزي':'إنجليزي ← عربي';
+ $('text').dir=mode==='ar'?'rtl':'ltr';
+ $('text').focus();
+}
 function translate(text){
+ if(mode==='en'){
+  let t=text.toLowerCase().replace(/[?.!,;:]/g,'').trim();
+  if(!t)return '';
+  if(EN2AR[t])return EN2AR[t];
+  let words=t.split(/\s+/),out=[];
+  for(let i=0;i<words.length;i++){
+   let three=words.slice(i,i+3).join(' '),two=words.slice(i,i+2).join(' ');
+   if(EN2AR[three]){out.push(EN2AR[three]);i+=2;}
+   else if(EN2AR[two]){out.push(EN2AR[two]);i++;}
+   else if(EN2AR[words[i]])out.push(EN2AR[words[i]]);
+  }
+  return out.join(' ')||'—';
+ }
  let t=norm(text).replace(/^(ترجم|كلمه|معنى)\s+/g,'').replace(/^(ترجم|كلمه|معنى)\s+/g,'');
  if(!t)return '';
  if(AR2EN[t])return AR2EN[t];
